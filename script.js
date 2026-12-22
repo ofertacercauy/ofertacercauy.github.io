@@ -1,0 +1,713 @@
+/* =========================================
+   OFERTACERCA - SISTEMA PRINCIPAL
+   Las ofertas están en datos/ofertas.js y los comercios en directorio.js
+========================================= */
+
+const OFERTAS_POR_TANDA = 9;
+const REBAJAS_POR_TANDA = 12;
+const TARJETAS = ["BROU", "Santander", "Scotiabank", "BBVA", "Itaú", "PassCard", "Prex"];
+
+let categoriaActual = "todos";
+let criterioOrden = "";
+let ofertasVisibles = OFERTAS_POR_TANDA;
+let rebajasVisibles = REBAJAS_POR_TANDA;
+let tarjetasElegidas = [];
+let ultimosFiltros = "";
+
+try {
+    tarjetasElegidas = JSON.parse(localStorage.getItem("misTarjetas")) || [];
+} catch {
+    // Sin almacenamiento disponible se muestran todas las tarjetas.
+}
+
+
+/* =========================================
+   VIGENCIA Y DÍAS DE LAS OFERTAS
+========================================= */
+
+function textoKm(km) {
+    return km < 1 ? `${Math.max(100, Math.round(km * 10) * 100)} m` : `${km.toFixed(1).replace(".", ",")} km`;
+}
+
+function fechaDeHoy() {
+    const hoy = new Date();
+    const dos = numero => String(numero).padStart(2, "0");
+    return `${hoy.getFullYear()}-${dos(hoy.getMonth() + 1)}-${dos(hoy.getDate())}`;
+}
+
+const TODAS_LAS_OFERTAS = [
+    ...(window.OFERTAS || []),
+    ...(window.OFERTAS_AUTO?.ofertas || [])
+].filter(oferta => {
+    const hoy = fechaDeHoy();
+    return (!oferta.desde || oferta.desde <= hoy) && (!oferta.hasta || hoy <= oferta.hasta);
+});
+
+function ofertasVigentes() {
+    return TODAS_LAS_OFERTAS;
+}
+
+function tengoTarjeta(oferta) {
+    return !tarjetasElegidas.length || tarjetasElegidas.includes(oferta.banco || "BROU");
+}
+
+// true, false, o null si el banco pone fechas o condiciones especiales
+function valeHoy(oferta) {
+    if (oferta.diasTexto) return null;
+    return !oferta.dias || oferta.dias.includes(new Date().getDay());
+}
+
+function textoDias(oferta) {
+    if (oferta.diasTexto) return oferta.diasTexto;
+    if (!oferta.dias) return "Todos los días";
+    const nombres = ["domingos", "lunes", "martes", "miércoles", "jueves", "viernes", "sábados"];
+    // La semana empieza el lunes
+    const dias = [...oferta.dias]
+        .sort((a, b) => (a + 6) % 7 - (b + 6) % 7)
+        .map(dia => nombres[dia]);
+    const texto = dias.length > 1
+        ? `${dias.slice(0, -1).join(", ")} y ${dias.at(-1)}`
+        : dias[0];
+    return texto[0].toUpperCase() + texto.slice(1);
+}
+
+function textoFecha(fecha) {
+    return fecha.split("-").reverse().join("/");
+}
+
+
+/* =========================================
+   BUSCADOR, CATEGORÍAS Y ZONA
+========================================= */
+
+function buscarComercio() {
+    window.directorioComercios?.buscar(
+        document.getElementById("buscador").value
+    );
+}
+
+// Baja hasta donde haya resultados: primero los precios, después los descuentos y al final los comercios
+function irAResultados() {
+    const preciosPrimero = !["restaurante", "turismo", "automotor"].includes(categoriaActual);
+    const hay = {
+        rebajas: !document.getElementById("rebajas").hidden && document.querySelector(".rebaja"),
+        ofertas: document.querySelector(".ofertas-grid article")
+    };
+    const destino = (preciosPrimero ? ["rebajas", "ofertas"] : ["ofertas", "rebajas"]).find(id => hay[id]);
+    if (destino) return document.getElementById(destino).scrollIntoView();
+    window.directorioComercios?.irAResultados();
+}
+
+// Botón "Buscar" o tecla Enter
+function buscarYMostrar() {
+    buscarComercio();
+    window.directorioComercios?.soltarCategoriaSiVacio();
+    irAResultados();
+}
+
+function filtrarCategoria(categoria, bajar = true) {
+    categoriaActual = categoria;
+    document.querySelectorAll("[data-categoria]").forEach(boton =>
+        boton.setAttribute("aria-pressed", String(boton.dataset.categoria === categoria)));
+    window.directorioComercios?.elegirCategoria(categoria);
+    if (bajar) irAResultados();
+}
+
+function obtenerUbicacion() {
+    window.directorioComercios?.pedirUbicacion();
+}
+
+function elegirZona(zona) {
+    window.directorioComercios?.elegirZona(zona);
+}
+
+function filtrarDistancia() {
+    window.directorioComercios?.elegirRadio(
+        document.getElementById("radioBusqueda").value
+    );
+}
+
+
+/* =========================================
+   MOSTRAR OFERTAS
+   directorio.js la llama cada vez que cambia un filtro
+========================================= */
+
+function crearElemento(etiqueta, clase, texto) {
+    const elemento = document.createElement(etiqueta);
+    if (clase) elemento.className = clase;
+    if (texto) elemento.textContent = texto;
+    return elemento;
+}
+
+// Botón para mandar una oferta por WhatsApp. El enlace abre la app buscando eso mismo.
+function crearCompartir(nombre, lineas, clase = "", texto = "") {
+    const publicada = location.protocol === "https:";
+    const mensaje = [...lineas.filter(Boolean),
+        publicada && `Lo vi en OfertaCerca: ${location.origin}${location.pathname}?buscar=${encodeURIComponent(nombre)}`
+    ].filter(Boolean).join("\n");
+    const enlace = crearElemento("a", `boton-compartir ${clase}`.trim());
+    enlace.href = `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
+    enlace.target = "_blank";
+    enlace.rel = "noopener noreferrer";
+    enlace.setAttribute("aria-label", `Compartir ${nombre} por WhatsApp`);
+    enlace.title = "Compartir por WhatsApp";
+    enlace.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>`;
+    enlace.append(texto);
+    return enlace;
+}
+
+function compartirOferta(oferta, clase, texto) {
+    const lugar = [oferta.localidad, (oferta.departamentos || []).length < 4 && (oferta.departamentos || []).join(", ")]
+        .filter(Boolean).join(" - ");
+    return crearCompartir(oferta.titulo, [
+        `🏷️ *${oferta.titulo}*: ${oferta.beneficio} con ${oferta.pago}`,
+        `📅 ${textoDias(oferta)}${oferta.hasta ? `, hasta el ${textoFecha(oferta.hasta)}` : ""}`,
+        oferta.tope && `Tope: ${oferta.tope}`,
+        lugar && `📍 ${lugar}`,
+        `Condiciones: ${oferta.fuente}`
+    ], clase, texto);
+}
+
+const ICONOS = {
+    supermercado: "🛒", farmacia: "💊", restaurante: "🍽️", ropa: "👗", tecnologia: "📱",
+    ferreteria: "🔧", hogar: "🏠", automotor: "🚗", turismo: "🎭", servicios: "🛍️"
+};
+
+function textoLugar(oferta, cerca, km) {
+    const lugar = [oferta.localidad, (oferta.departamentos || []).join(", ")]
+        .filter(Boolean).join(" - ");
+    if (km !== null && km !== undefined) {
+        return oferta.puntos || cerca
+            ? `📍 A ${textoKm(km)}${cerca && !oferta.puntos ? `: ${cerca.comercio}` : ""}`
+            : `📍 ${lugar} (${km < 1 ? "en tu zona" : `a unos ${Math.round(km)} km`})`;
+    }
+    if (lugar) return `📍 ${lugar}`;
+    return cerca ? "" : "📍 Consultá los locales adheridos";
+}
+
+function crearTarjetaOferta(oferta, cerca, km) {
+    const tarjeta = crearElemento("article", "comercio");
+
+    const portada = crearElemento("div", "portada-oferta", oferta.icono || ICONOS[oferta.categoria]);
+    const hoy = valeHoy(oferta);
+    portada.append(crearElemento("span", "etiqueta-descuento", oferta.beneficio));
+    if (hoy !== null) {
+        portada.append(crearElemento("span", hoy ? "etiqueta-hoy vale-hoy" : "etiqueta-hoy",
+            hoy ? "Vale hoy" : "Hoy no"));
+    }
+
+    const datos = crearElemento("div", "datos-producto");
+    datos.append(
+        crearElemento("p", "tipo-producto", `${oferta.banco || "BROU"} · ${textoDias(oferta)}`),
+        crearElemento("h3", "", oferta.titulo),
+        crearElemento("p", "nombre-producto", oferta.detalle)
+    );
+
+    const lugar = textoLugar(oferta, cerca, km);
+    if (lugar) datos.append(crearElemento("p", "ubicacion", lugar));
+
+    const info = crearElemento("div", "info-promocion");
+    info.append(crearElemento("p", "", `💳 ${oferta.pago}`));
+    if (oferta.tope) info.append(crearElemento("p", "", `Tope de descuento: ${oferta.tope}.`));
+    info.append(crearElemento("p", "", oferta.hasta
+        ? `Vigente hasta el ${textoFecha(oferta.hasta)}.`
+        : "La entidad no publica fecha de fin."));
+    if (oferta.condiciones) {
+        info.append(crearElemento("p", "condiciones-promocion", oferta.condiciones));
+    }
+    datos.append(info);
+
+    if (cerca) {
+        const ver = crearElemento("button", "boton-comercios", cerca.cantidad === 1
+            ? "Ver el comercio"
+            : `Ver ${cerca.cantidad.toLocaleString("es-UY")} comercios`);
+        ver.type = "button";
+        ver.addEventListener("click", () =>
+            window.directorioComercios.verOferta(oferta.id, oferta.titulo));
+        datos.append(ver);
+    }
+
+    const enlace = crearElemento("a", "boton-oferta", "Ver promoción oficial");
+    enlace.href = oferta.fuente;
+    enlace.target = "_blank";
+    enlace.rel = "noopener noreferrer";
+    datos.append(enlace, compartirOferta(oferta, "ancho", "Compartir por WhatsApp"));
+
+    tarjeta.append(portada, datos);
+    return tarjeta;
+}
+
+function mostrarOfertas() {
+    const contenedor = document.querySelector(".ofertas-grid");
+    const directorio = window.directorioComercios;
+    if (!contenedor || !directorio) return;
+
+    const { departamento, porOferta, radio, hayUbicacion } = directorio.estado();
+    const consulta = document.getElementById("buscador")?.value || "";
+
+    // Al cambiar un filtro se vuelve a la primera tanda
+    const filtros = JSON.stringify([departamento, radio, hayUbicacion, consulta,
+        categoriaActual, tarjetasElegidas, criterioOrden]);
+    if (filtros !== ultimosFiltros) {
+        ultimosFiltros = filtros;
+        ofertasVisibles = OFERTAS_POR_TANDA;
+        rebajasVisibles = REBAJAS_POR_TANDA;
+    }
+
+    const distancias = new Map();
+    const ofertas = ofertasVigentes().filter(oferta => {
+        if (!tengoTarjeta(oferta)) return false;
+        if (categoriaActual !== "todos" && oferta.categoria !== categoriaActual) return false;
+
+        const km = porOferta.get(oferta.id)?.km ?? directorio.kmHasta(oferta);
+        // Si vale en este departamento pero el único local ubicado queda lejos, no engañar con los km
+        const lejos = km > 40 && oferta.departamentos?.length > 1 &&
+            oferta.departamentos.includes(departamento) && !oferta.puntos;
+        distancias.set(oferta.id, lejos ? null : km);
+
+        // Unida a comercios: se muestra si alguno está entre los resultados
+        if (porOferta.has(oferta.id)) return true;
+        if (oferta.comercios && departamento) return false;
+
+        if (km !== null) {
+            if (radio && km > radio) return false;
+        }
+        if ((km === null || !radio) && departamento && oferta.departamentos &&
+            !oferta.departamentos.includes(departamento)) {
+            return false;
+        }
+
+        return directorio.coincide([oferta.titulo, oferta.detalle, oferta.pago, oferta.localidad,
+            ...(oferta.departamentos || [])].filter(Boolean).join(" "), consulta);
+    });
+
+    const orden = criterioOrden || (hayUbicacion ? "cercania" : "hoy");
+    const selector = document.getElementById("ordenOfertas");
+    if (selector) selector.value = orden;
+    const km = oferta => distancias.get(oferta.id) ?? Infinity;
+    const hoy = oferta => valeHoy(oferta) === true ? 0 : valeHoy(oferta) === null ? 1 : 2;
+    ofertas.sort((a, b) => {
+        if (orden === "vence") {
+            return (a.hasta || "9999").localeCompare(b.hasta || "9999");
+        }
+        if (orden !== "descuento" && hoy(a) !== hoy(b)) return hoy(a) - hoy(b);
+        if (orden === "cercania" && km(a) !== km(b)) return km(a) - km(b);
+        if (orden === "hoy") {
+            // Primero las que se sabe en cuántos comercios valen
+            const alcance = o => porOferta.get(o.id)?.cantidad || 0;
+            if (alcance(a) !== alcance(b)) return alcance(b) - alcance(a);
+        }
+        return b.descuento - a.descuento;
+    });
+
+    contenedor.replaceChildren(...ofertas.slice(0, ofertasVisibles).map(oferta =>
+        crearTarjetaOferta(oferta, porOferta.get(oferta.id), distancias.get(oferta.id))));
+
+    if (!ofertas.length) {
+        contenedor.append(crearElemento("p", "ofertas-vacio",
+            "No hay ofertas vigentes con esos filtros. Abajo podés ver los comercios."));
+    }
+
+    const verMas = document.getElementById("ver-mas-ofertas");
+    verMas.hidden = ofertas.length <= ofertasVisibles;
+    verMas.textContent = `Ver más ofertas (quedan ${ofertas.length - ofertasVisibles})`;
+
+    // Con un radio elegido se separa lo confirmado de lo que no informa ubicación exacta
+    const ubicadas = ofertas.filter(oferta => distancias.get(oferta.id) !== null).length;
+    document.querySelector(".contador-ofertas").textContent = radio && hayUbicacion
+        ? `${ubicadas} a menos de ${radio} km · ${ofertas.length - ubicadas} sin distancia exacta`
+        : ofertas.length + (ofertas.length === 1 ? " oferta" : " ofertas");
+
+    mostrarHoy(consulta, porOferta, radio, hayUbicacion);
+    mostrarRebajas(consulta);
+}
+
+
+/* =========================================
+   HOY TE CONVIENE
+   Lo que seguro vale hoy, con tus tarjetas y a una distancia conocida
+========================================= */
+
+const HOY_CANTIDAD = 6;
+const HOY_KM = 20;  // si no se eligió una distancia
+
+function mostrarHoy(consulta, porOferta, radio, hayUbicacion) {
+    const seccion = document.getElementById("hoy");
+    if (!seccion) return;
+    // Al buscar o elegir una categoría van directo los resultados
+    seccion.hidden = Boolean(consulta.trim()) || categoriaActual !== "todos";
+    if (seccion.hidden) return;
+
+    const dia = new Date().toLocaleDateString("es-UY", { weekday: "long" });
+    document.getElementById("hoy-titulo").textContent = `Hoy ${dia} te conviene`;
+    const lista = document.getElementById("hoy-lista");
+    const info = document.getElementById("hoy-info");
+    const boton = document.getElementById("hoy-boton");
+    const tarjetas = tarjetasElegidas.length ? `con ${tarjetasElegidas.join(", ")}` : "con cualquier tarjeta";
+    boton.hidden = hayUbicacion && tarjetasElegidas.length > 0;
+    boton.textContent = hayUbicacion ? "Elegir mis tarjetas" : "Elegir mi zona";
+    if (!hayUbicacion) {
+        info.textContent = "Elegí tu zona y te mostramos los descuentos que valen hoy cerca tuyo.";
+        return lista.replaceChildren();
+    }
+
+    const limite = radio || HOY_KM;
+    const candidatas = ofertasVigentes()
+        .filter(oferta => tengoTarjeta(oferta) && valeHoy(oferta) === true)
+        .map(oferta => ({ oferta, cerca: porOferta.get(oferta.id),
+            km: porOferta.get(oferta.id)?.km ?? window.directorioComercios.kmHasta(oferta) }))
+        .filter(({ km }) => km !== null && km <= limite)
+        // Primero lo que no vale todos los días, después el descuento más grande y lo más cercano
+        .sort((a, b) => Boolean(b.oferta.dias) - Boolean(a.oferta.dias) ||
+            b.oferta.descuento - a.oferta.descuento || a.km - b.km);
+
+    // Variado: un comercio una sola vez y no más de dos por rubro
+    const elegidas = [], nombres = new Set(), rubros = {};
+    for (const candidata of candidatas) {
+        const { titulo, categoria } = candidata.oferta;
+        const nombre = titulo.toLowerCase();
+        if (nombres.has(nombre) || (rubros[categoria] || 0) >= 2) continue;
+        nombres.add(nombre);
+        rubros[categoria] = (rubros[categoria] || 0) + 1;
+        elegidas.push(candidata);
+        if (elegidas.length === HOY_CANTIDAD) break;
+    }
+    info.textContent = elegidas.length
+        ? `Descuentos que valen hoy a menos de ${limite} km, ${tarjetas}.`
+        : `No encontramos descuentos confirmados para hoy a menos de ${limite} km, ${tarjetas}. Probá con más distancia.`;
+
+    lista.replaceChildren(...elegidas.map(({ oferta, cerca, km }) => {
+        const tarjeta = crearElemento("article", "hoy-tarjeta");
+        const icono = crearElemento("span", "hoy-icono", oferta.icono || ICONOS[oferta.categoria]);
+        icono.setAttribute("aria-hidden", "true");
+        const titulo = crearElemento("h3");
+        const enlace = crearElemento("a", "enlace-tarjeta", oferta.titulo);
+        enlace.href = oferta.fuente;
+        enlace.target = "_blank";
+        enlace.rel = "noopener noreferrer";
+        titulo.append(enlace);
+        const datos = crearElemento("div", "hoy-datos");
+        datos.append(
+            crearElemento("p", "hoy-beneficio", oferta.beneficio),
+            titulo,
+            crearElemento("p", "", oferta.pago),
+            crearElemento("p", "", textoDias(oferta) + (oferta.tope ? ` · Tope ${oferta.tope}` : "")),
+            crearElemento("p", "hoy-lugar", textoLugar(oferta, cerca, km))
+        );
+        tarjeta.append(icono, datos, compartirOferta(oferta, "chico"));
+        return tarjeta;
+    }));
+}
+
+
+/* =========================================
+   PRECIOS REBAJADOS (datos/rebajas.js)
+========================================= */
+
+// Solo para ordenar juntos los precios en pesos y en dólares; se muestra siempre el precio publicado
+const PESOS_POR_DOLAR = 42;
+
+// Con qué categoría aparece cada cadena; el resto son supermercados.
+// Las de datos/tiendas.json traen el rubro en los datos.
+const RUBRO_TIENDA = {
+    ...window.REBAJAS?.rubros,
+    "Farmashop": "farmacia", "San Roque": "farmacia",
+    "Burger King": "restaurante", "McDonald's": "restaurante",
+    "Cifer": "ferreteria", "Barraca Luissi": "ferreteria",
+    "Forum": "ropa", "Si Si": "ropa", "Stadium": "ropa", "Legacy": "ropa", "Lolita": "ropa",
+    "Daniel Cassin": "ropa", "Hering": "ropa", "Guapa": "ropa", "Toto": "ropa"
+};
+
+const ICONO_SECCION = {
+    "Almacén": "🥫", "Bebidas": "🥤", "Bebés": "🍼", "Bicicletas": "🚲", "Calzado": "👟", "Comida rápida": "🍔",
+    "Congelados": "🧊", "Cuidado personal": "🧴", "Ferretería": "🔧", "Frescos": "🥩", "Hogar": "🏠",
+    "Juguetes y deportes": "⚽", "Juguetes y librería": "🧸", "Limpieza": "🧽", "Mascotas": "🐾", "Óptica": "👓",
+    "Perfumes y maquillaje": "💄", "Ropa": "👕", "Salud": "💊", "Tecnología": "📱"
+};
+
+function mostrarRebajas(consulta) {
+    const seccion = document.getElementById("rebajas");
+    const directorio = window.directorioComercios;
+    const { radio, hayUbicacion } = directorio.estado();
+    const tienda = document.getElementById("tiendaRebajas").value;
+    const elegida = document.getElementById("seccionRebajas").value;
+    const orden = document.getElementById("ordenRebajas").value;
+    const fechas = window.REBAJAS?.fuentes || {};
+
+    // Con una distancia elegida quedan solo las cadenas que tienen un local ahí
+    const distancias = new Map(Object.keys(fechas).map(nombre => [nombre, directorio.masCercano(nombre)]));
+    const tiendas = Object.keys(fechas).filter(nombre =>
+        (categoriaActual === "todos" ||
+            categoriaActual === (RUBRO_TIENDA[nombre] || "supermercado")) &&
+        (!radio || !hayUbicacion || (distancias.get(nombre) ?? Infinity) <= radio));
+
+    const enPesos = p => p.precio * (p.moneda === "USD" ? PESOS_POR_DOLAR : 1);
+    const hoyTexto = new Date().toLocaleDateString("sv-SE");  // AAAA-MM-DD, hora local
+    const lista = (window.REBAJAS?.productos || []).filter(producto =>
+        (!producto.hasta || producto.hasta >= hoyTexto) &&
+        tiendas.includes(producto.tienda) &&
+        (!tienda || producto.tienda === tienda) &&
+        (!elegida || producto.seccion === elegida) &&
+        directorio.coincide(`${producto.nombre} ${producto.seccion} ${producto.tienda}`, consulta)
+    ).sort((a, b) => orden === "precio" ? enPesos(a) - enPesos(b) : b.descuento - a.descuento);
+
+    if (orden === "rebaja" && !tienda && !consulta) {
+        // Portada variada: la mayor rebaja de cada cadena, después la segunda de cada una...
+        const puesto = new Map(), vistos = {};
+        lista.forEach(p => puesto.set(p, vistos[p.tienda] = (vistos[p.tienda] || 0) + 1));
+        lista.sort((a, b) => puesto.get(a) - puesto.get(b) || b.descuento - a.descuento);
+    }
+
+    seccion.hidden = !tiendas.length || (!lista.length && !elegida && !tienda);
+    if (seccion.hidden) return;
+
+    const precio = (numero, moneda) => (moneda || "$") + " " + numero.toLocaleString("es-UY", {
+        minimumFractionDigits: Number.isInteger(numero) ? 0 : 2, maximumFractionDigits: 2
+    });
+    const cerca = nombre => {
+        const km = distancias.get(nombre);
+        return km !== null && km < 100 ? ` · a ${textoKm(km)}` : "";
+    };
+
+    const masVieja = tiendas.map(nombre => fechas[nombre]).sort()[0];
+    document.getElementById("rebajas-info").textContent =
+        `${lista.length.toLocaleString("es-UY")} productos. Precios de las tiendas online, ` +
+        `leídos el ${textoMomento(masVieja)}. En el local pueden variar.`;
+    document.getElementById("rebajas-notas").textContent =
+        "Tocá un producto para verlo en la web de la tienda." +
+        (tiendas.includes("Ta-Ta") ? " Los de Ta-Ta son los de la zona de Maldonado." : "") +
+        (tiendas.some(t => ["ropa", "tecnologia", "hogar"].includes(RUBRO_TIENDA[t]))
+            ? " En ropa, tecnología y hogar son las promos de la tienda online: preguntá si también valen en el local." : "") +
+        (lista.some(p => p.moneda === "USD") ? " Los que dicen USD están en dólares." : "") +
+        (lista.some(p => p.tienda === "Burger King")
+            ? " ⚠️ Burger King sigue publicando estos cupones, pero son de hace meses y su enlace de canje no funciona: preguntá en el local antes de ir por ellos." : "");
+
+    document.getElementById("rebajas-lista").replaceChildren(
+        ...lista.slice(0, rebajasVisibles).map(producto => {
+            const tarjeta = crearElemento("article", "rebaja");
+            const enlace = crearElemento("a", "enlace-tarjeta", producto.nombre);
+            enlace.href = producto.fuente;
+            enlace.target = "_blank";
+            enlace.rel = "noopener noreferrer";
+            const titulo = crearElemento("h3");
+            titulo.append(enlace);
+            const foto = crearElemento("span", "rebaja-foto", ICONO_SECCION[producto.seccion] || "🏷️");
+            foto.setAttribute("aria-hidden", "true");
+            const precios = crearElemento("p", "rebaja-precio", precio(producto.precio, producto.moneda));
+            precios.append(crearElemento("span", "rebaja-descuento",
+                producto.descuento ? `${producto.descuento}% menos` : "Promo"));
+            tarjeta.append(
+                foto,
+                titulo,
+                crearElemento("s", "", producto.antes ? precio(producto.antes, producto.moneda) : ""),
+                precios,
+                crearElemento("p", "rebaja-tienda",
+                    [producto.tienda, producto.nota,
+                        producto.hasta && `hasta el ${producto.hasta.slice(8)}/${producto.hasta.slice(5, 7)}`].filter(Boolean).join(" · ") + cerca(producto.tienda)),
+                crearCompartir(producto.nombre, [
+                    `🏷️ *${producto.nombre}*`,
+                    `${precio(producto.precio, producto.moneda)}${producto.antes ? ` (antes ${precio(producto.antes, producto.moneda)})` : ""} en ${producto.tienda}`,
+                    producto.nota,
+                    producto.hasta && `Hasta el ${textoFecha(producto.hasta)}`,
+                    producto.fuente
+                ], "chico")
+            );
+            return tarjeta;
+        }));
+    if (!lista.length) {
+        document.getElementById("rebajas-lista").append(
+            crearElemento("p", "ofertas-vacio", "No hay rebajas con esos filtros."));
+    }
+
+    const verMas = document.getElementById("ver-mas-rebajas");
+    verMas.hidden = lista.length <= rebajasVisibles;
+    verMas.textContent = `Ver más productos (quedan ${lista.length - rebajasVisibles})`;
+}
+
+
+/* =========================================
+   MIS TARJETAS Y FECHA DE ACTUALIZACIÓN
+========================================= */
+
+function textoMomento(momento) {
+    const [fecha, hora] = (momento || "").split("T");
+    return hora ? `${textoFecha(fecha)} a las ${hora}` : textoFecha(fecha);
+}
+
+function crearFiltroTarjetas() {
+    const contenedor = document.getElementById("misTarjetas");
+    TARJETAS.forEach(nombre => {
+        const etiqueta = crearElemento("label", "opcion-tarjeta");
+        const casilla = document.createElement("input");
+        casilla.type = "checkbox";
+        casilla.value = nombre;
+        casilla.checked = tarjetasElegidas.includes(nombre);
+        casilla.addEventListener("change", () => {
+            tarjetasElegidas = [...contenedor.querySelectorAll("input:checked")].map(c => c.value);
+            try {
+                localStorage.setItem("misTarjetas", JSON.stringify(tarjetasElegidas));
+            } catch {
+                // Si no se puede guardar, vale solo para esta visita.
+            }
+            window.directorioComercios?.actualizar();
+        });
+        etiqueta.append(casilla, ` ${nombre}`);
+        contenedor.append(etiqueta);
+    });
+}
+
+function mostrarActualizacion() {
+    const fechas = Object.values(window.OFERTAS_AUTO?.fuentes || {}).sort();
+    const masVieja = fechas[0] || window.OFERTAS_VERIFICADAS;
+    if (!masVieja) return;
+    const dias = Math.floor((Date.now() - new Date(masVieja)) / 86400000);
+    document.getElementById("ofertas-verificadas").textContent =
+        `Tomadas de las webs oficiales. Última actualización: ${textoMomento(masVieja)}` +
+        (window.OFERTAS_VERIFICADAS
+            ? ` (Prex y algunas de BROU y PassCard: revisadas a mano el ${textoFecha(window.OFERTAS_VERIFICADAS)}).` : ".") +
+        (dias > 3 ? ` ⚠️ Hace ${dias} días: confirmá antes de comprar.` : "");
+}
+
+
+/* =========================================
+   ORDEN DE LAS OFERTAS
+========================================= */
+
+function crearSelectorOrden() {
+    const titulo = document.querySelector("#ofertas .titulo-ofertas");
+    if (!titulo || document.getElementById("ordenOfertas")) return;
+
+    const selector = document.createElement("select");
+    selector.id = "ordenOfertas";
+    selector.setAttribute("aria-label", "Ordenar ofertas");
+    selector.innerHTML = `
+        <option value="hoy">Primero las que valen hoy</option>
+        <option value="cercania">Más cercanas</option>
+        <option value="descuento">Mayor descuento</option>
+        <option value="vence">Las que vencen antes</option>
+    `;
+    selector.style.padding = "10px";
+    selector.style.border = "1px solid #e5e8eb";
+    selector.style.borderRadius = "8px";
+    selector.style.background = "white";
+    selector.style.fontSize = "13px";
+    selector.style.cursor = "pointer";
+
+    selector.addEventListener("change", () => {
+        criterioOrden = selector.value;
+        mostrarOfertas();
+    });
+
+    titulo.appendChild(selector);
+}
+
+
+/* =========================================
+   INICIALIZACIÓN
+========================================= */
+
+document.addEventListener("DOMContentLoaded", () => {
+    crearSelectorOrden();
+
+    crearFiltroTarjetas();
+    mostrarActualizacion();
+
+    document.getElementById("ver-mas-ofertas").addEventListener("click", () => {
+        ofertasVisibles += OFERTAS_POR_TANDA * 2;
+        mostrarOfertas();
+    });
+    document.getElementById("ver-mas-rebajas").addEventListener("click", () => {
+        rebajasVisibles += REBAJAS_POR_TANDA * 2;
+        mostrarOfertas();
+    });
+
+    const productos = window.REBAJAS?.productos || [];
+    [["tiendaRebajas", "tienda"], ["seccionRebajas", "seccion"], ["ordenRebajas", null]].forEach(([id, campo]) => {
+        const lista = document.getElementById(id);
+        if (campo) {
+            [...new Set(productos.map(p => p[campo]))].sort((a, b) => a.localeCompare(b, "es"))
+                .forEach(nombre => lista.add(new Option(nombre, nombre)));
+        }
+        lista.addEventListener("change", () => {
+            rebajasVisibles = REBAJAS_POR_TANDA;
+            mostrarOfertas();
+        });
+    });
+
+    mostrarOfertas();
+    actualizarFavoritos();
+});
+
+/* =========================================
+   FAVORITOS
+========================================= */
+
+function alternarFavorito(boton) {
+
+    const tarjeta = boton.closest("article.comercio");
+
+    if (!tarjeta) return;
+
+    const titulo = tarjeta.querySelector("h3");
+
+    if (!titulo) return;
+
+    const nombre = titulo.innerText;
+
+    let favoritos = JSON.parse(
+        localStorage.getItem("favoritos")
+    ) || [];
+
+    if (favoritos.includes(nombre)) {
+
+        favoritos = favoritos.filter(function(item) {
+            return item !== nombre;
+        });
+
+    } else {
+
+        favoritos.push(nombre);
+
+    }
+
+    localStorage.setItem(
+        "favoritos",
+        JSON.stringify(favoritos)
+    );
+
+    actualizarFavoritos();
+
+}
+
+
+/* =========================================
+   ACTUALIZAR ESTADO DE FAVORITOS
+========================================= */
+
+function actualizarFavoritos() {
+
+    const favoritos = JSON.parse(
+        localStorage.getItem("favoritos")
+    ) || [];
+
+    document.querySelectorAll(".comercio").forEach(function(comercio) {
+
+        const titulo = comercio.querySelector("h3");
+        const boton = comercio.querySelector(".boton-favorito");
+
+        if (!titulo || !boton) return;
+
+        if (favoritos.includes(titulo.innerText)) {
+
+            boton.innerText = "♥ Guardado en favoritos";
+
+        } else {
+
+            boton.innerText = "♡ Guardar en favoritos";
+
+        }
+
+    });
+
+}

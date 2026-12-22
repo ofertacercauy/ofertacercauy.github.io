@@ -1,0 +1,248 @@
+{
+ "Burger King": {
+  "pagina": "https://www.burgerking.com.uy/cupones/",
+  "patron": "/images/coupons/([\\w.-]+)",
+  "cupones": [
+   {
+    "imagen": "_134088259635049744.jpg",
+    "nombre": "2 combos Doble Cheese Onion",
+    "precio": 650,
+    "descuento": 35,
+    "nota": "Cupón de noviembre de 2025, a confirmar"
+   },
+   {
+    "imagen": "_134048516266625060.jpg",
+    "nombre": "2 combos Doble Queso Bacon",
+    "precio": 710,
+    "descuento": 30,
+    "nota": "Cupón de octubre de 2025, a confirmar"
+   },
+   {
+    "imagen": "_134293819387278942.png",
+    "nombre": "2 combos Mega Stacker Cheddar 2.0",
+    "precio": 855,
+    "descuento": 30,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134260202123118272.png",
+    "nombre": "2 hamburguesas Doble Queso",
+    "precio": 490,
+    "descuento": 30,
+    "nota": "Cupón de junio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134068459222357474.jpg",
+    "nombre": "Combo Doble Queso Bacon",
+    "precio": 355,
+    "descuento": 30,
+    "nota": "Cupón de noviembre de 2025, a confirmar"
+   },
+   {
+    "imagen": "_134260075721396092.png",
+    "nombre": "Combo Triple con Queso",
+    "precio": 350,
+    "descuento": 30,
+    "nota": "Cupón de junio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293821823966475.png",
+    "nombre": "Combo Stacker Jr. Triple",
+    "precio": 385,
+    "descuento": 30,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134260074976975799.png",
+    "nombre": "2 combos Mega Stacker Cheddar 1.0",
+    "precio": 715,
+    "descuento": 30,
+    "nota": "Cupón de junio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293814864980206.png",
+    "nombre": "2 Mega Quarter",
+    "precio": 415,
+    "descuento": 40,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293816883843822.png",
+    "nombre": "2 Mega Quarter + 2 papas medianas",
+    "precio": 515,
+    "descuento": 50,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293902905213576.png",
+    "nombre": "Combo Mega Cheese Onion",
+    "precio": 350,
+    "descuento": 30,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293809571265109.png",
+    "nombre": "Combo Mega Quarter",
+    "precio": 350,
+    "descuento": 30,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293812863704624.png",
+    "nombre": "Combo Mega Quarter 2.0",
+    "precio": 420,
+    "descuento": 30,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293811363435750.png",
+    "nombre": "Combo Mega Quarter Bacon",
+    "precio": 370,
+    "descuento": 30,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293899800947803.png",
+    "nombre": "Combo Mega Stacker 1.0",
+    "precio": 370,
+    "descuento": 30,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134260074278138556.png",
+    "nombre": "Combo Mega Stacker Cheddar 1.0",
+    "precio": 360,
+    "descuento": 30,
+    "nota": "Cupón de junio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293818034109349.png",
+    "nombre": "Combo Mega Stacker Cheddar 2.0",
+    "precio": 425,
+    "descuento": 30,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293823265026711.png",
+    "nombre": "Combo Whopper",
+    "precio": 350,
+    "descuento": 30,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293916179187028.png",
+    "nombre": "Combo Whopper Queso",
+    "precio": 375,
+    "descuento": 30,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293826118614417.png",
+    "nombre": "Combo café + tostado",
+    "precio": 150,
+    "descuento": 30,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293800268694931.png",
+    "nombre": "Balde de papas",
+    "precio": 150,
+    "descuento": 50,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293801961089427.png",
+    "nombre": "Balde de papas Supremo",
+    "precio": 225,
+    "descuento": 40,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293805278348704.png",
+    "nombre": "Combo Veggie Cheese Onion",
+    "precio": 420,
+    "descuento": 30,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293806908282125.png",
+    "nombre": "Combo Veggie Whopper",
+    "precio": 420,
+    "descuento": 30,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293824191665107.png",
+    "nombre": "2 King Mix Bon o Bon dulce de leche",
+    "precio": 250,
+    "descuento": 40,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293919264010823.png",
+    "nombre": "2 sundaes de dulce de leche",
+    "precio": 130,
+    "descuento": 50,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134099290551395941.jpg",
+    "nombre": "King Mix Bon o Bon dulce de leche",
+    "precio": 125,
+    "descuento": 40,
+    "nota": "Cupón de diciembre de 2025, a confirmar"
+   },
+   {
+    "imagen": "_134293896280097346.png",
+    "nombre": "Combo Whopper Taste",
+    "precio": 400,
+    "descuento": 30,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293911753814041.png",
+    "nombre": "Papas Baconesa",
+    "precio": 140,
+    "descuento": 30,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   },
+   {
+    "imagen": "_134293885945103893.png",
+    "nombre": "Papas Taste Bacon",
+    "precio": 140,
+    "descuento": 30,
+    "nota": "Cupón de julio de 2026, a confirmar"
+   }
+  ]
+ },
+ "McDonald's": {
+  "pagina": "https://www.mcdonalds.com.uy/promociones",
+  "patron": null,
+  "cupones": [
+   {
+    "imagen": "Appetitosos_Header_Promociones_1620x640_24900d52fd.jpg",
+    "url": "https://www.mcdonalds.com.uy/promociones-appetitosos",
+    "nombre": "McCombo APPetitoso: Doble Ranch, Doble Carne Doble Queso, McHuevo Bacon o McPollo",
+    "precio": 299,
+    "descuento": 0,
+    "nota": "Con la app, promo de agosto de 2026"
+   },
+   {
+    "imagen": "Arriba_banner_promociones_1620x640_c9dcd1ed09.jpg",
+    "url": "https://www.mcdonalds.com.uy/promociones-arriba",
+    "nombre": "Café o café con leche (medialuna gratis con el cupón de la app)",
+    "precio": 99,
+    "descuento": 0,
+    "nota": "McCafé, promo de septiembre de 2026"
+   },
+   {
+    "imagen": "Nuevas_Promos_Mc_Cafe_header_promociones_1620x640_f640f95b6c.png",
+    "url": "https://www.mcdonalds.com.uy/promociones-promosmccafe",
+    "nombre": "Café + criollo con lomito, queso y huevo, croissant relleno o tostado",
+    "precio": 199,
+    "descuento": 0,
+    "nota": "McCafé, promo de septiembre de 2026"
+   }
+  ]
+ }
+}

@@ -1,0 +1,146 @@
+/* DIRECTORIO DE COMERCIOS */
+
+#directorio-comercios {
+    padding: 35px 20px;
+    margin: 30px auto;
+    max-width: 1200px;
+}
+
+#directorio-comercios h2 {
+    font-size: 28px;
+    margin-bottom: 10px;
+    color: #222;
+}
+
+#cantidad-comercios {
+    color: #666;
+    margin-bottom: 25px;
+}
+
+.directorio-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 20px;
+}
+
+.directorio-card {
+    background: white;
+    border: 1px solid #e5e5e5;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.directorio-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.directorio-card h3 {
+    font-size: 18px;
+    color: #222;
+    margin-bottom: 12px;
+}
+
+.directorio-card p {
+    font-size: 14px;
+    color: #666;
+    margin: 7px 0;
+    line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+    #directorio-comercios {
+        padding: 20px 12px;
+    }
+
+    .directorio-grid {
+        grid-template-columns: 1fr;
+    }
+}/* FILTROS DEL DIRECTORIO */
+
+.directorio-filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+.directorio-filtros input,
+.directorio-filtros select {
+    padding: 12px 15px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    background: white;
+    flex: 1;
+    min-width: 180px;
+}
+
+/* BOTONES DE CONTACTO */
+
+.directorio-botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.boton-directorio {
+    display: inline-block;
+    padding: 9px 12px;
+    border-radius: 7px;
+    background: #eeeeee;
+    color: #333;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+.boton-directorio:hover {
+    background: #dddddd;
+    transform: translateY(-2px);
+}
+
+/* ATRIBUCIÓN */
+
+.directorio-atribucion {
+    margin-top: 30px;
+    font-size: 12px;
+    color: #777;
+    line-height: 1.5;
+}
+
+/* ADAPTACIÓN A CELULARES */
+
+@media (max-width: 600px) {
+    .directorio-filtros {
+        flex-direction: column;
+    }
+
+    .directorio-filtros input,
+    .directorio-filtros select {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .directorio-botones {
+        flex-direction: column;
+    }
+
+    .boton-directorio {
+        text-align: center;
+    }
+}
+
+/* OFERTA DISPONIBLE EN EL COMERCIO */
+
+.directorio-card .directorio-oferta {
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: #eef6f0;
+    color: #0f5c2e;
+    font-weight: 600;
+}

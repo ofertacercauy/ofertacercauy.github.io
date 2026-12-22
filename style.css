@@ -1,0 +1,1138 @@
+/* =========================================
+   OFERTACERCA - MARKETPLACE
+   Hoja de estilos principal
+========================================= */
+
+:root {
+    --verde: #168344;
+    --verde-oscuro: #106634;
+    --verde-claro: #e9f5ed;
+    --fondo: #f3f5f7;
+    --texto: #333333;
+    --gris: #777777;
+    --borde: #e5e8eb;
+    --blanco: #ffffff;
+    --sombra: 0 4px 15px rgba(0,0,0,0.06);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    background: var(--fondo);
+    font-family: Arial, Helvetica, sans-serif;
+    color: var(--texto);
+}
+
+button {
+    cursor: pointer;
+    font-family: inherit;
+}
+
+/* =========================================
+   BARRA SUPERIOR
+========================================= */
+
+.barra-superior {
+    background: var(--verde-oscuro);
+    color: white;
+    padding: 9px 5%;
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+}
+
+/* =========================================
+   ENCABEZADO
+========================================= */
+
+.encabezado {
+    background: white;
+    padding: 18px 5%;
+    display: grid;
+    grid-template-columns: 220px minmax(200px, 1fr) auto;
+    gap: 25px;
+    align-items: center;
+    border-bottom: 1px solid var(--borde);
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 27px;
+    font-weight: 800;
+    color: var(--verde);
+    white-space: nowrap;
+}
+
+.logo span:last-child span {
+    color: #333;
+}
+
+.logo-icono {
+    width: 40px;
+    height: 40px;
+    background: var(--verde);
+    color: white;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 24px;
+}
+
+.buscador-principal {
+    height: 48px;
+    display: flex;
+    min-width: 0;
+    border: 2px solid var(--verde);
+    border-radius: 8px;
+    overflow: hidden;
+    background: white;
+}
+
+.buscador-principal:focus-within {
+    box-shadow: 0 0 0 3px rgba(22,131,68,0.12);
+}
+
+.buscador-principal input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    padding: 0 16px;
+    font-size: 14px;
+}
+
+.buscador-principal button {
+    border: none;
+    background: var(--verde);
+    color: white;
+    padding: 0 25px;
+    font-weight: bold;
+    transition: 0.2s;
+}
+
+.buscador-principal button:hover {
+    background: var(--verde-oscuro);
+}
+
+/* =========================================
+   ACCESOS DE USUARIO
+========================================= */
+
+.accesos {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+}
+
+.accesos button {
+    background: white;
+    color: #444;
+    border: none;
+    padding: 9px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    transition: 0.2s;
+    white-space: nowrap;
+}
+
+.accesos button:hover {
+    background: var(--verde-claro);
+    color: var(--verde);
+}
+
+.accesos .acceso-ubicacion {
+    background: var(--verde);
+    color: white;
+}
+
+.accesos .acceso-ubicacion:hover {
+    background: var(--verde-oscuro);
+}
+
+/* =========================================
+   NAVEGACIÓN
+========================================= */
+
+.navegacion {
+    background: white;
+    padding: 14px 5%;
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    border-bottom: 1px solid var(--borde);
+    overflow-x: auto;
+}
+
+.navegacion a {
+    text-decoration: none;
+    color: #444;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: 0.2s;
+}
+
+.navegacion a:hover {
+    color: var(--verde);
+}
+
+/* =========================================
+   CONTENEDOR GENERAL
+========================================= */
+
+.pagina {
+    max-width: 1500px;
+    margin: auto;
+    padding: 25px 30px;
+}
+
+/* =========================================
+   PORTADA PRINCIPAL
+========================================= */
+
+.portada {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 310px;
+    padding: 45px 55px;
+    margin: 10px 0 30px;
+    background: linear-gradient(120deg, #106634, #209653);
+    border-radius: 16px;
+    color: white;
+    overflow: hidden;
+    box-shadow: var(--sombra);
+}
+
+.portada-texto {
+    max-width: 550px;
+}
+
+.etiqueta-portada {
+    display: inline-block;
+    padding: 7px 12px;
+    margin-bottom: 18px;
+    background: rgba(255,255,255,0.16);
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.portada h1 {
+    font-size: 42px;
+    line-height: 1.15;
+    margin: 10px 0 16px;
+}
+
+.portada p {
+    max-width: 440px;
+    color: #e5f5e9;
+    font-size: 15px;
+    line-height: 1.7;
+    margin-bottom: 25px;
+}
+
+.boton-portada {
+    display: inline-block;
+    padding: 13px 22px;
+    background: white;
+    color: var(--verde-oscuro);
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 800;
+    transition: 0.2s;
+}
+
+.boton-portada:hover {
+    background: var(--verde-claro);
+    transform: translateY(-3px);
+}
+
+.portada-grafico {
+    font-size: 125px;
+    padding: 20px;
+    opacity: 0.95;
+}
+
+/* =========================================
+   PROMOCIONES DESTACADAS
+========================================= */
+
+.promociones-destacadas {
+    margin: 35px 0;
+}
+
+.titulo-seccion {
+    margin-bottom: 18px;
+}
+
+.subtitulo-seccion {
+    color: var(--verde);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.titulo-seccion h2 {
+    font-size: 25px;
+    margin-top: 5px;
+}
+
+.promociones-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.promo-banner {
+    min-height: 190px;
+    border-radius: 14px;
+    padding: 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    overflow: hidden;
+    transition: transform 0.2s;
+}
+
+.promo-banner:hover {
+    transform: translateY(-3px);
+}
+
+.promo-super {
+    background: linear-gradient(120deg, #e2f4e8, #bce5c9);
+}
+
+.promo-comida {
+    background: linear-gradient(120deg, #fff0df, #ffdbb5);
+}
+
+.promo-contenido {
+    max-width: 75%;
+}
+
+.promo-contenido span {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--verde);
+}
+
+.promo-contenido h3 {
+    font-size: 21px;
+    margin: 9px 0;
+}
+
+.promo-contenido p {
+    font-size: 13px;
+    line-height: 1.5;
+    margin-bottom: 14px;
+}
+
+.promo-contenido a {
+    color: var(--verde-oscuro);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.promo-contenido a:hover {
+    text-decoration: underline;
+}
+
+.promo-icono {
+    font-size: 65px;
+}
+
+/* =========================================
+   CATEGORÍAS
+========================================= */
+
+.seccion-categorias {
+    margin: 30px 0;
+}
+
+.encabezado-seccion {
+    margin-bottom: 18px;
+}
+
+.encabezado-seccion h2 {
+    font-size: 22px;
+    margin: 0 0 6px;
+}
+
+.encabezado-seccion p {
+    color: var(--gris);
+    font-size: 14px;
+    margin: 0;
+}
+
+.categorias {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.categorias button {
+    background: white;
+    color: #333;
+    border: 1px solid var(--borde);
+    border-radius: 9px;
+    padding: 12px 17px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+.categorias button:hover {
+    background: var(--verde-claro);
+    color: var(--verde-oscuro);
+    border-color: var(--verde);
+    transform: translateY(-2px);
+}
+
+/* =========================================
+   MARKETPLACE
+========================================= */
+
+.marketplace {
+    display: grid;
+    grid-template-columns: 235px minmax(0, 1fr);
+    gap: 25px;
+    align-items: start;
+    margin: 35px 0;
+}
+
+.contenido-ofertas {
+    min-width: 0;
+}
+
+/* =========================================
+   FILTROS
+========================================= */
+
+.filtros {
+    background: white;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: var(--sombra);
+}
+
+.filtros > h2 {
+    font-size: 18px;
+    margin: 0 0 20px;
+}
+
+.filtro-bloque {
+    padding: 16px 0;
+    border-top: 1px solid #eeeeee;
+}
+
+.filtro-bloque h3 {
+    font-size: 14px;
+    margin: 0 0 12px;
+}
+
+.filtro-bloque p {
+    font-size: 12px;
+    color: var(--gris);
+    margin-top: 10px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.filtro-bloque > button:not(.boton-filtro) {
+    width: 100%;
+    padding: 10px;
+    background: var(--verde);
+    color: white;
+    border: none;
+    border-radius: 7px;
+    font-weight: bold;
+}
+
+.filtro-bloque > button:not(.boton-filtro):hover {
+    background: var(--verde-oscuro);
+}
+
+.filtro-bloque select {
+    width: 100%;
+    padding: 10px;
+    background: white;
+    border: 1px solid var(--borde);
+    border-radius: 7px;
+}
+
+.boton-filtro {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 9px 10px;
+    margin: 5px 0;
+    background: white;
+    color: #444;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.boton-filtro:hover {
+    color: var(--verde);
+    background: var(--verde-claro);
+    border-color: var(--verde);
+}
+
+/* =========================================
+   TÍTULO DE OFERTAS
+========================================= */
+
+.titulo-ofertas {
+    background: white;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    padding: 19px 22px;
+    margin-bottom: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+.titulo-ofertas h2 {
+    margin: 0 0 6px;
+    font-size: 22px;
+}
+
+.titulo-ofertas p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--gris);
+}
+
+.contador-ofertas {
+    background: var(--verde-claro);
+    color: var(--verde-oscuro);
+    padding: 9px 13px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* =========================================
+   CUADRÍCULA DE OFERTAS
+========================================= */
+
+.ofertas-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+    align-items: stretch;
+}
+
+/* =========================================
+   TARJETAS DE PRODUCTOS Y COMERCIOS
+========================================= */
+
+article.comercio {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    background: white;
+    border: 1px solid var(--borde);
+    border-radius: 14px;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+article.comercio:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.10);
+    border-color: #d5e5da;
+}
+
+/* IMÁGENES */
+
+.imagen-producto {
+    position: relative;
+    width: 100%;
+    height: 210px;
+    overflow: hidden;
+    background: #f3f5f4;
+}
+
+.imagen-producto img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s;
+}
+
+article.comercio:hover .imagen-producto img {
+    transform: scale(1.06);
+}
+
+/* ETIQUETAS DE DESCUENTO */
+
+.etiqueta-descuento {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 2;
+    background: var(--verde);
+    color: white;
+    padding: 8px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 800;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+}
+
+/* INFORMACIÓN DEL PRODUCTO */
+
+.datos-producto {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 18px;
+}
+
+.tipo-producto {
+    color: var(--verde) !important;
+    font-size: 11px !important;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    margin: 0 0 8px;
+    text-transform: uppercase;
+}
+
+.datos-producto h3 {
+    color: #303030;
+    font-size: 17px;
+    margin: 0 0 6px;
+    line-height: 1.35;
+}
+
+.nombre-producto {
+    color: #555 !important;
+    font-size: 14px !important;
+    margin: 0 0 12px;
+}
+
+.datos-producto p {
+    line-height: 1.4;
+}
+
+/* PRECIOS */
+
+.bloque-precio {
+    margin: 10px 0;
+    padding: 12px;
+    background: #f7faf8;
+    border-radius: 9px;
+    border: 1px solid #edf2ee;
+}
+
+.precio-anterior {
+    color: #888 !important;
+    font-size: 13px !important;
+    margin: 0;
+    text-decoration: line-through;
+}
+
+.precio-actual {
+    color: var(--verde-oscuro);
+    font-size: 29px;
+    font-weight: 800;
+    margin: 5px 0;
+    line-height: 1.2;
+}
+
+.descuento {
+    display: inline-block;
+    color: var(--verde) !important;
+    font-size: 12px !important;
+    font-weight: 800;
+    margin: 3px 0 0;
+}
+
+.ubicacion {
+    color: #777 !important;
+    font-size: 12px !important;
+    margin: 12px 0;
+}
+
+/* INFORMACIÓN ADICIONAL DE LAS PROMOCIONES */
+
+.info-promocion {
+    background: #f5f8f6;
+    border: 1px solid #e5ece7;
+    border-radius: 9px;
+    padding: 12px;
+    margin: 10px 0 14px;
+}
+
+.info-promocion p {
+    font-size: 12px;
+    color: #555;
+    margin: 7px 0;
+    line-height: 1.5;
+}
+
+.info-promocion strong {
+    color: #263b2e;
+}
+
+.info-promocion .condiciones-promocion {
+    color: var(--verde);
+    font-size: 11px;
+    font-weight: 700;
+    border-top: 1px solid #dce8df;
+    padding-top: 8px;
+    margin-top: 10px;
+}
+
+/* BOTONES DE LAS TARJETAS */
+
+.datos-producto .boton-oferta {
+    width: 100%;
+    padding: 12px;
+    margin-top: auto;
+    background: var(--verde);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    transition: background 0.2s, transform 0.2s;
+}
+
+.datos-producto .boton-oferta:hover {
+    background: var(--verde-oscuro);
+    transform: translateY(-2px);
+}
+
+.datos-producto .boton-favorito {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    background: white;
+    color: var(--verde);
+    border: 1px solid var(--verde);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+.datos-producto .boton-favorito:hover {
+    background: var(--verde-claro);
+}
+
+/* =========================================
+   VENTANA MODAL
+========================================= */
+
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.6);
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-contenido {
+    position: relative;
+    width: 350px;
+    max-width: 90%;
+    padding: 30px;
+    background: white;
+    border-radius: 12px;
+}
+
+.modal-contenido h2 {
+    color: var(--verde);
+}
+
+.cerrar {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    background: none;
+    border: none;
+    color: #555;
+    font-size: 25px;
+}
+
+/* =========================================
+   TABLETS
+========================================= */
+
+@media (max-width: 1150px) {
+
+    .encabezado {
+        grid-template-columns: 180px minmax(0, 1fr);
+    }
+
+    .accesos {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+    }
+
+    .ofertas-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .portada-grafico {
+        font-size: 90px;
+    }
+}
+
+/* =========================================
+   PANTALLAS MEDIANAS
+========================================= */
+
+@media (max-width: 900px) {
+
+    .marketplace {
+        grid-template-columns: 1fr;
+    }
+
+    .filtros {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 20px;
+    }
+
+    .filtros > h2 {
+        grid-column: 1 / -1;
+    }
+}
+
+/* =========================================
+   CELULARES
+========================================= */
+
+@media (max-width: 700px) {
+
+    .barra-superior {
+        display: none;
+    }
+
+    .encabezado {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 15px;
+        padding: 18px;
+    }
+
+    .accesos {
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
+
+    .buscador-principal {
+        width: 100%;
+    }
+
+    .navegacion {
+        gap: 22px;
+        padding: 14px 18px;
+    }
+
+    .pagina {
+        padding: 15px;
+    }
+
+    .portada {
+        padding: 30px 25px;
+        min-height: auto;
+    }
+
+    .portada h1 {
+        font-size: 32px;
+    }
+
+    .portada-grafico {
+        display: none;
+    }
+
+    .promociones-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .promo-banner {
+        min-height: 170px;
+        padding: 20px;
+    }
+
+    .promo-icono {
+        font-size: 48px;
+    }
+
+    .categorias {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 10px;
+    }
+
+    .categorias button {
+        white-space: nowrap;
+    }
+
+    .marketplace {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .filtros {
+        display: block;
+        width: 100%;
+    }
+
+    .contenido-ofertas {
+        width: 100%;
+    }
+
+    .titulo-ofertas {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .contador-ofertas {
+        display: none;
+    }
+
+    .ofertas-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .imagen-producto {
+        height: 155px;
+    }
+
+    .datos-producto {
+        padding: 12px;
+    }
+
+    .datos-producto h3 {
+        font-size: 15px;
+    }
+
+    .nombre-producto {
+        font-size: 13px !important;
+    }
+
+    .precio-actual {
+        font-size: 24px;
+    }
+
+    .info-promocion {
+        padding: 9px;
+    }
+
+    .info-promocion p {
+        font-size: 11px;
+    }
+}
+
+/* =========================================
+   CELULARES PEQUEÑOS
+========================================= */
+
+@media (max-width: 420px) {
+
+    .ofertas-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .imagen-producto {
+        height: 210px;
+    }
+
+    .portada h1 {
+        font-size: 28px;
+    }
+
+    .buscador-principal button {
+        padding: 0 15px;
+    }
+
+    .promo-contenido {
+        max-width: 80%;
+    }
+}
+/* =========================================
+   OFERTAS Y ZONA
+========================================= */
+
+.filtro-bloque label {
+    display: block;
+    margin: 12px 0 6px;
+    font-size: 12px;
+    color: var(--gris);
+}
+
+.portada-oferta {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 110px;
+    font-size: 48px;
+    background: #eef6f0;
+}
+
+.etiqueta-hoy {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    background: white;
+    color: #555;
+}
+
+.etiqueta-hoy.vale-hoy {
+    background: var(--verde);
+    color: white;
+}
+
+.boton-comercios,
+.boton-ver-mas {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 8px;
+    background: white;
+    color: var(--verde-oscuro);
+    border: 1px solid var(--verde);
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.boton-ver-mas {
+    margin-top: 20px;
+}
+
+a.boton-oferta {
+    text-align: center;
+    text-decoration: none;
+}
+
+.ofertas-vacio {
+    grid-column: 1 / -1;
+    color: var(--gris);
+}
+
+/* =========================================
+   MIS TARJETAS Y PRECIOS REBAJADOS
+========================================= */
+
+.filtro-bloque .opcion-tarjeta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 6px 0;
+    font-size: 14px;
+    color: #333;
+    cursor: pointer;
+}
+
+.rebajas {
+    margin: 35px 0;
+}
+
+.rebajas-filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rebaja-tienda {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--verde-oscuro);
+}
+
+.rebajas-filtros select {
+    padding: 10px;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    background: white;
+}
+
+.rebajas-lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 14px;
+}
+
+.rebaja {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 16px;
+    background: white;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.rebaja:hover {
+    border-color: var(--verde);
+}
+
+.rebaja h3 {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.35;
+}
+
+.rebaja-descuento {
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--verde);
+    color: white;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.rebaja-precio {
+    margin: auto 0 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--verde-oscuro);
+}
+
+.rebaja-precio s {
+    margin-left: 8px;
+    font-size: 13px;
+    font-weight: 400;
+    color: #666;
+}

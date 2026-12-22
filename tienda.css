@@ -1,0 +1,246 @@
+/* Diseño de tienda: igual en la web y en la app. Se carga después de style.css y directorio.css. */
+
+:root { --alto-encabezado: 118px; --sombra: 0 1px 2px rgba(0, 0, 0, 0.12); --fondo: #eeeff0; }
+
+section, #directorio-comercios { scroll-margin-top: calc(var(--alto-encabezado) + 12px); }
+button, select, input, textarea { font: inherit; }
+:focus-visible { outline: 3px solid #0b57d0; outline-offset: 2px; }
+
+/* Encabezado */
+.encabezado {
+    position: sticky; top: 0; z-index: 20;
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "logo buscar zona" "nav nav nav";
+    gap: 10px 28px; align-items: center;
+    padding: calc(12px + env(safe-area-inset-top)) max(20px, calc((100% - 1240px) / 2)) 10px;
+    background: var(--verde); border: 0;
+}
+.encabezado .logo { grid-area: logo; color: white; font-size: 23px; text-decoration: none; }
+.encabezado .logo-icono { width: 40px; height: 40px; background: none; }
+.logo .logo-texto { color: white; }
+.buscador-principal { grid-area: buscar; height: 44px; border: 0; border-radius: 4px; box-shadow: var(--sombra); }
+.buscador-principal input { font-size: 16px; color: #222; background: white; }
+.buscador-principal button { padding: 0 16px; background: white; border-left: 1px solid var(--borde); }
+.buscador-principal button:hover { background: #f3f3f3; }
+.boton-zona {
+    grid-area: zona; max-width: 260px; padding: 9px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    background: var(--verde-oscuro); color: white; border: 0; border-radius: 20px; font-size: 14px;
+}
+.encabezado .navegacion { grid-area: nav; gap: 24px; padding: 0; background: none; border: 0; }
+.navegacion a, .navegacion button {
+    padding: 4px 0; background: none; border: 0; color: white; font-size: 14px; font-weight: 400; white-space: nowrap; text-decoration: none;
+}
+.navegacion a:hover, .navegacion button:hover { color: white; text-decoration: underline; }
+
+/* Contenido */
+.pagina { max-width: 1280px; padding: 20px; }
+.portada {
+    min-height: 0; margin: 0 0 20px; padding: 26px 36px; border-radius: 8px; box-shadow: none;
+    background: #dff2e5; color: #17391f;
+}
+.portada h1 { margin: 0 0 8px; font-size: 30px; line-height: 1.15; }
+.portada p { margin: 0 0 16px; color: #2c5136; line-height: 1.5; max-width: 560px; }
+.portada-grafico { padding: 0; font-size: 84px; line-height: 1; }
+.boton-portada { padding: 11px 18px; background: var(--verde); color: white; border-radius: 6px; font-weight: 700; }
+.boton-portada:hover { background: var(--verde-oscuro); color: white; transform: none; }
+
+.seccion-categorias { margin: 0 0 20px; padding: 16px; background: white; border-radius: 8px; box-shadow: var(--sombra); }
+.categorias { flex-wrap: nowrap; justify-content: space-between; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.categorias::-webkit-scrollbar { display: none; }
+.categorias button {
+    display: flex; flex: 0 0 88px; flex-direction: column; align-items: center; gap: 8px;
+    padding: 4px; border: 0; background: none; font-size: 13px; font-weight: 400; line-height: 1.25; text-align: center;
+}
+.categorias button span {
+    display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%;
+    background: #f1f4f2; font-size: 26px; border: 2px solid transparent;
+}
+.categorias button:hover { background: none; transform: none; }
+.categorias button:hover span { background: var(--verde-claro); }
+.categorias button[aria-pressed="true"] { color: var(--verde-oscuro); font-weight: 700; }
+.categorias button[aria-pressed="true"] span { background: var(--verde-claro); border-color: var(--verde); }
+
+.marketplace { grid-template-columns: 230px minmax(0, 1fr); gap: 20px; margin: 0; }
+.filtros { position: sticky; top: calc(var(--alto-encabezado) + 12px); padding: 18px; border: 0; border-radius: 8px; }
+.cerrar-filtros { display: none; }
+.filtro-bloque select { font-size: 15px; }
+
+.titulo-ofertas { padding: 0; margin-bottom: 14px; background: none; border: 0; }
+.titulo-ofertas p { max-width: 70ch; font-size: 13px; line-height: 1.45; color: #5c5c5c; }
+.titulo-ofertas h2, #directorio-comercios h2 { font-size: 23px; font-weight: 600; }
+.contador-ofertas { background: white; font-weight: 600; }
+.rebajas { margin: 0 0 32px; }
+.rebajas .titulo-ofertas { flex-direction: column; align-items: stretch; gap: 12px; }
+.notas { font-size: 13px; }
+.notas summary { display: inline-block; padding: 8px 0; color: var(--verde-oscuro); text-decoration: underline; cursor: pointer; }
+.rebajas-filtros { flex-wrap: nowrap; }
+.rebajas-filtros select { min-width: 0; max-width: 170px; border-radius: 6px; font-size: 14px; }
+
+/* Productos */
+.rebajas-lista { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 12px; }
+.rebaja { gap: 6px; padding: 0 0 14px; align-items: stretch; overflow: hidden; border: 0; border-radius: 6px; box-shadow: var(--sombra); transition: box-shadow 0.15s; }
+.rebaja:hover { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16); }
+.rebaja > :not(.rebaja-foto) { margin-left: 14px; margin-right: 14px; }
+.rebaja-foto { display: grid; place-items: center; height: 104px; margin-bottom: 6px; font-size: 46px; background: #f7f8f8; border-bottom: 1px solid #eceeed; }
+.rebaja h3 {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+    min-height: 2.6em; font-size: 14px; font-weight: 400; line-height: 1.3; color: #333; overflow-wrap: anywhere;
+}
+.rebaja s { min-height: 1.2em; font-size: 13px; color: #6b6b6b; }
+.rebaja-precio { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 0; margin-bottom: 0; font-size: 22px; font-weight: 400; color: #222; }
+.rebaja-descuento { padding: 0; background: none; color: #0c7a38; font-size: 14px; font-weight: 600; }
+.rebaja-tienda { margin-top: auto; margin-bottom: 0; font-size: 12px; font-weight: 600; line-height: 1.4; }
+
+/* Descuentos con tarjeta */
+.ofertas-grid { gap: 12px; }
+article.comercio, .directorio-card { border: 0; border-radius: 6px; box-shadow: var(--sombra); }
+article.comercio:hover, .directorio-card:hover { transform: none; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16); }
+.datos-producto { padding: 16px; }
+.tipo-producto { letter-spacing: 0; text-transform: none; font-size: 12px !important; font-weight: 600; }
+.info-promocion { padding: 4px 12px; border: 0; }
+.info-promocion .condiciones-promocion { color: #555; font-weight: 400; }
+.boton-oferta, .boton-comercios, .boton-ver-mas, .datos-producto .boton-oferta { border-radius: 6px; }
+
+/* Comercios */
+#directorio-comercios { max-width: none; margin: 32px 0 0; padding: 0 0 40px; }
+#directorio-comercios > p, #cantidad-comercios { margin-bottom: 12px; font-size: 14px; }
+#limpiar-filtros, #buscar-cercanos { min-height: 44px; padding: 10px 16px; border: 1px solid var(--verde); border-radius: 6px; background: white; color: var(--verde-oscuro); font-size: 14px; font-weight: 600; }
+#buscar-cercanos { margin-bottom: 14px; }
+.directorio-grid { gap: 12px; }
+
+/* Avisos */
+#aviso { width: min(460px, calc(100% - 24px)); padding: 22px; border: 0; border-radius: 12px; color: var(--texto); }
+#aviso::backdrop, .fondo-filtros { background: rgba(0, 0, 0, 0.5); }
+#aviso h2 { margin: 0 0 8px; font-size: 20px; }
+#aviso label { display: block; margin: 12px 0 5px; font-size: 14px; }
+#aviso select, #aviso textarea { width: 100%; padding: 10px; border: 1px solid #b9c0bb; border-radius: 6px; background: white; font-size: 16px; }
+#aviso p { margin: 8px 0 0; font-size: 13px; color: #5c5c5c; }
+#aviso #aviso-estado { color: var(--verde-oscuro); font-weight: 600; }
+.aviso-botones { display: flex; gap: 10px; margin-top: 16px; }
+.aviso-botones button { flex: 1; min-height: 44px; border: 1px solid var(--verde); border-radius: 6px; background: white; color: var(--verde-oscuro); font-weight: 600; }
+#aviso-enviar { background: var(--verde); color: white; }
+.barra-abajo, .fondo-filtros { display: none; }
+
+@media (max-width: 1150px) and (min-width: 901px) {
+    .ofertas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Celular y tableta: los filtros se abren desde la zona, como una hoja */
+@media (max-width: 900px) {
+    :root { --alto-encabezado: 104px; }
+    .encabezado { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "logo buscar" "zona zona"; gap: 8px 12px; padding: calc(10px + env(safe-area-inset-top)) 12px 8px; }
+    .encabezado .navegacion, .logo .logo-texto { display: none; }
+    .buscador-principal { height: 42px; }
+    .buscador-principal input { padding: 0 12px; }
+    .boton-zona { justify-self: start; max-width: 100%; min-height: 40px; padding: 6px 0; background: none; border-radius: 0; }
+    .pagina { padding: 12px 12px 0; }
+    .portada { padding: 18px; margin-bottom: 12px; }
+    .portada h1 { font-size: 22px; }
+    .portada p { margin-bottom: 12px; font-size: 14px; }
+    .portada-grafico { display: block; font-size: 52px; }
+    .seccion-categorias { margin: 0 -12px 14px; padding: 12px; border-radius: 0; }
+    .categorias { justify-content: flex-start; padding: 0; gap: 2px; }
+    .categorias button { flex-basis: 80px; font-size: 12px; white-space: normal; }
+    .categorias button span { width: 52px; height: 52px; font-size: 23px; }
+    .marketplace { display: block; }
+
+    .filtros {
+        display: block; position: fixed; inset: auto 0 0; top: auto; z-index: 40; width: auto; max-height: 86dvh; overflow-y: auto;
+        padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0;
+        visibility: hidden; transform: translateY(100%); transition: transform 0.2s, visibility 0.2s;
+    }
+    .filtros-abiertos .filtros { visibility: visible; transform: none; }
+    .filtros-abiertos .fondo-filtros { display: block; position: fixed; inset: 0; z-index: 39; border: 0; }
+    .filtros-abiertos { overflow: hidden; }
+    .filtros .cerrar-filtros { display: block; position: sticky; bottom: 0; width: 100%; min-height: 48px; border: 0; border-radius: 6px; background: var(--verde); color: white; font-weight: 700; }
+    .filtros select { min-height: 46px; font-size: 16px; }
+    #misTarjetas { display: grid; grid-template-columns: 1fr 1fr; }
+    #misTarjetas h3, #misTarjetas p { grid-column: 1 / -1; }
+    .filtro-bloque .opcion-tarjeta { min-height: 44px; font-size: 15px; }
+    .opcion-tarjeta input { width: 20px; height: 20px; }
+
+    .titulo-ofertas { flex-direction: column; align-items: stretch; }
+    .titulo-ofertas h2, #directorio-comercios h2 { font-size: 20px; }
+    .rebajas-filtros select { flex: 1; max-width: none; min-height: 44px; }
+    .rebajas-lista { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 8px; }
+    .rebaja > :not(.rebaja-foto) { margin-left: 10px; margin-right: 10px; }
+    .rebaja-foto { height: 84px; font-size: 40px; }
+    .rebaja-precio { font-size: 20px; }
+
+    .ofertas-grid { grid-template-columns: 1fr; gap: 8px; }
+    article.comercio { flex-direction: row; }
+    .portada-oferta { display: flex; flex: 0 0 92px; flex-direction: column; justify-content: center; gap: 8px; height: auto; padding: 10px 6px; font-size: 34px; }
+    .etiqueta-descuento, .etiqueta-hoy { position: static; padding: 5px 7px; box-shadow: none; font-size: 12px; text-align: center; }
+    .etiqueta-descuento { font-size: 14px; }
+    .datos-producto { min-width: 0; padding: 12px; }
+    .datos-producto h3 { font-size: 16px; }
+    .info-promocion p { font-size: 12px; margin: 5px 0; }
+    .ubicacion { margin: 4px 0; }
+    #ordenOfertas, .boton-oferta, .boton-comercios, .boton-ver-mas, .boton-directorio { min-height: 44px; font-size: 14px !important; }
+
+    #directorio-comercios { padding: 0 0 20px; }
+    #buscar-cercanos { width: 100%; }
+    .directorio-card { min-width: 0; overflow-wrap: anywhere; }
+    .directorio-filtros input, .directorio-filtros select { min-height: 46px; font-size: 16px; }
+    .directorio-botones { flex-direction: row; }
+    .boton-directorio { flex: 1 1 40%; padding: 13px 8px; }
+
+    body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
+    .barra-abajo {
+        position: fixed; inset: auto 0 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr);
+        padding-bottom: env(safe-area-inset-bottom); background: white; border-top: 1px solid #d9dcda;
+    }
+    .barra-abajo a, .barra-abajo button {
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 60px; padding: 0;
+        background: none; border: 0; color: #444; font-size: 12px; text-decoration: none;
+    }
+    .barra-abajo span { font-size: 20px; line-height: 1; }
+    .barra-abajo [aria-current] { color: var(--verde-oscuro); font-weight: 700; box-shadow: inset 0 3px var(--verde); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; }
+}
+
+/* Cartel de prueba e instalación */
+.cartel-prueba { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 14px; padding: 10px 8px 10px 16px; background: #fff4cf; color: #4a3a00; border-radius: 8px; font-size: 14px; line-height: 1.45; }
+.cartel-prueba[hidden] { display: none; }
+.cartel-prueba p { flex: 1; margin: 0; }
+.cartel-prueba button { padding: 4px 0; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.cartel-prueba #cerrar-cartel { flex: 0 0 44px; min-height: 44px; margin: -6px 0; text-decoration: none; font-size: 16px; }
+.boton-instalar { margin-left: 8px; padding: 10px 16px; border: 1px solid var(--verde); border-radius: 6px; background: white; color: var(--verde-oscuro); font-size: 14px; font-weight: 700; cursor: pointer; }
+@media (max-width: 900px) { .boton-instalar { margin: 10px 0 0; } }
+
+/* Hoy te conviene y compartir */
+.hoy { margin: 0 0 20px; padding: 18px 20px; background: white; border-radius: 8px; box-shadow: var(--sombra); }
+.hoy[hidden] { display: none; }
+.hoy h2 { margin: 0 0 4px; font-size: 21px; font-weight: 600; }
+.hoy > p { margin: 0 0 12px; font-size: 14px; color: #5c5c5c; }
+.hoy-lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.hoy-lista:empty { display: none; }
+.hoy-tarjeta { position: relative; display: flex; gap: 12px; min-width: 0; padding: 14px 44px 14px 14px; border: 1px solid #e1e5e2; border-radius: 6px; }
+.hoy-tarjeta:hover { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); }
+.hoy-icono { flex: none; font-size: 28px; line-height: 1.2; }
+.hoy-datos { min-width: 0; }
+.hoy-datos p, .hoy-datos h3 { margin: 0 0 3px; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+.hoy-datos h3 { font-size: 15px; font-weight: 600; }
+.hoy-datos .hoy-beneficio { font-size: 20px; font-weight: 700; color: #0c7a38; }
+.hoy-datos .hoy-lugar { font-weight: 600; color: var(--verde-oscuro); }
+#hoy-boton { min-height: 44px; margin-top: 12px; padding: 10px 16px; border: 1px solid var(--verde); border-radius: 6px; background: white; color: var(--verde-oscuro); font-size: 14px; font-weight: 600; cursor: pointer; }
+#hoy-boton[hidden] { display: none; }
+.rebaja { position: relative; }
+.enlace-tarjeta { color: inherit; text-decoration: none; }
+.enlace-tarjeta::after { content: ""; position: absolute; inset: 0; }
+.boton-compartir { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--verde-oscuro); font-size: 14px; font-weight: 600; text-decoration: none; }
+.boton-compartir.ancho { min-height: 44px; margin-top: 4px; }
+.boton-compartir.ancho:hover { text-decoration: underline; }
+.boton-compartir.chico { position: absolute; top: 2px; right: 2px; z-index: 1; width: 44px; height: 44px; margin: 0; border-radius: 50%; }
+.boton-compartir.chico:hover { background: var(--verde-claro); }
+@media (max-width: 1000px) { .hoy-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) {
+    .hoy { margin: 0 -12px 16px; padding: 16px 12px; border-radius: 0; }
+    .hoy-lista { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 82%; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+    .hoy-lista::-webkit-scrollbar { display: none; }
+    .hoy-tarjeta { scroll-snap-align: start; }
+}

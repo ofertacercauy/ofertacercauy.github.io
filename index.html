@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Encontrá ofertas, compará precios y descubrí promociones cerca tuyo en Uruguay.">
+    <meta name="theme-color" content="#168344">
+    <meta name="apple-mobile-web-app-title" content="OfertaCerca">
+    <title>OfertaCerca | Encontrá ofertas cerca tuyo</title>
+    <link rel="icon" href="iconos/icono-192.png?v=20261222v">
+    <link rel="apple-touch-icon" href="iconos/icono-180.png?v=20261222v">
+    <link rel="stylesheet" href="style.css?v=20261222v">
+    <link rel="stylesheet" href="directorio.css?v=20261222v">
+    <link rel="stylesheet" href="tienda.css?v=20261222v">
+</head>
+
+<body>
+
+<!-- ENCABEZADO: queda fijo arriba al bajar -->
+<header class="encabezado">
+
+    <a class="logo" href="#inicio" aria-label="OfertaCerca, ir al inicio">
+        <img class="logo-icono" src="iconos/logo.svg?v=20261222v" alt="">
+        <span class="logo-texto">OfertaCerca</span>
+    </a>
+
+    <div class="buscador-principal">
+        <input
+            type="search"
+            id="buscador"
+            aria-label="Buscar productos, comercios y ofertas"
+            placeholder="Buscar productos, comercios y ofertas"
+            oninput="buscarComercio()"
+            onkeydown="if (event.key === 'Enter') { this.blur(); buscarYMostrar(); }"
+        >
+        <button type="button" onclick="buscarYMostrar()" aria-label="Buscar">🔍</button>
+    </div>
+
+    <button type="button" class="boton-zona" onclick="abrirFiltros(true)">
+        📍 <span id="zonaActual">Elegí tu zona</span> <span aria-hidden="true">▾</span>
+    </button>
+
+    <nav class="navegacion">
+        <a href="#rebajas">Precios rebajados</a>
+        <a href="#ofertas">Descuentos con tarjeta</a>
+        <a href="#directorio-comercios">Comercios</a>
+        <button type="button" onclick="abrirAviso()">Avisar un error</button>
+    </nav>
+
+</header>
+
+<main class="pagina" id="inicio">
+
+    <!-- CARTEL DE PRUEBA: borrar esta sección al terminar la prueba -->
+    <section id="cartel-prueba" class="cartel-prueba" aria-label="Versión de prueba" hidden>
+        <p><strong>Versión de prueba.</strong> Por ahora tiene más datos en Maldonado y Montevideo.
+            Confirmá el precio con el comercio antes de ir.
+            <button type="button" onclick="abrirAviso()">Contanos qué falta</button></p>
+        <button type="button" id="cerrar-cartel" aria-label="Cerrar el cartel">✕</button>
+    </section>
+
+    <!-- PORTADA -->
+    <section class="portada">
+        <div class="portada-texto">
+            <h1>Comprar mejor es ahorrar más</h1>
+            <p id="portada-resumen">Precios rebajados y descuentos de comercios de tu zona.</p>
+            <a href="#rebajas" class="boton-portada">Ver precios rebajados</a>
+            <button type="button" id="instalar" class="boton-instalar" hidden>Instalar la app</button>
+        </div>
+        <div class="portada-grafico" aria-hidden="true">🛍️</div>
+    </section>
+
+    <!-- CATEGORÍAS -->
+    <section id="categorias" class="seccion-categorias" aria-label="Categorías">
+        <div class="categorias">
+            <button type="button" data-categoria="todos" onclick="filtrarCategoria('todos')"><span>🌐</span>Todo</button>
+            <button type="button" data-categoria="supermercado" onclick="filtrarCategoria('supermercado')"><span>🛒</span>Supermercados</button>
+            <button type="button" data-categoria="restaurante" onclick="filtrarCategoria('restaurante')"><span>🍔</span>Gastronomía</button>
+            <button type="button" data-categoria="ropa" onclick="filtrarCategoria('ropa')"><span>👕</span>Ropa y calzado</button>
+            <button type="button" data-categoria="farmacia" onclick="filtrarCategoria('farmacia')"><span>💊</span>Farmacias</button>
+            <button type="button" data-categoria="tecnologia" onclick="filtrarCategoria('tecnologia')"><span>📱</span>Tecnología</button>
+            <button type="button" data-categoria="ferreteria" onclick="filtrarCategoria('ferreteria')"><span>🔧</span>Ferreterías</button>
+            <button type="button" data-categoria="hogar" onclick="filtrarCategoria('hogar')"><span>🏠</span>Hogar</button>
+            <button type="button" data-categoria="automotor" onclick="filtrarCategoria('automotor')"><span>🚗</span>Automotores</button>
+            <button type="button" data-categoria="servicios" onclick="filtrarCategoria('servicios')"><span>💇</span>Servicios</button>
+            <button type="button" data-categoria="turismo" onclick="filtrarCategoria('turismo')"><span>🏨</span>Turismo</button>
+        </div>
+    </section>
+
+    <!-- HOY TE CONVIENE -->
+    <section id="hoy" class="hoy" aria-labelledby="hoy-titulo" hidden>
+        <h2 id="hoy-titulo">Hoy te conviene</h2>
+        <p id="hoy-info" aria-live="polite"></p>
+        <div id="hoy-lista" class="hoy-lista"></div>
+        <button type="button" id="hoy-boton" onclick="abrirFiltros(true)">Elegir mi zona</button>
+    </section>
+
+    <section class="marketplace">
+
+        <!-- FILTROS LATERALES -->
+        <aside class="filtros">
+
+            <h2>Filtrar resultados</h2>
+
+            <div class="filtro-bloque">
+
+                <h3>Ubicación</h3>
+
+                <button onclick="obtenerUbicacion()">
+                    📍 Buscar cerca mío
+                </button>
+
+                <label for="zonaManual">o elegí tu zona</label>
+                <select id="zonaManual" onchange="elegirZona(this.value)">
+                    <option value="">Todo el país</option>
+                </select>
+
+                <p id="miUbicacion" aria-live="polite">
+                    Usá tu ubicación o elegí una zona para ver qué hay cerca.
+                </p>
+
+            </div>
+
+            <div class="filtro-bloque" id="misTarjetas" role="group" aria-label="Mis tarjetas">
+
+                <h3>Mis tarjetas</h3>
+                <p>Marcá las que tenés para ver solo esas ofertas.</p>
+
+            </div>
+
+            <div class="filtro-bloque">
+
+                <h3>Distancia máxima</h3>
+
+                <select id="radioBusqueda" onchange="filtrarDistancia()">
+                    <option value="" selected>Cualquier distancia</option>
+                    <option value="1">1 km</option>
+                    <option value="5">5 km</option>
+                    <option value="10">10 km</option>
+                    <option value="20">20 km</option>
+                    <option value="50">50 km</option>
+                </select>
+
+            </div>
+
+            <button type="button" class="cerrar-filtros" onclick="abrirFiltros(false)">Ver resultados</button>
+
+        </aside>
+
+        <!-- RESULTADOS -->
+        <div class="contenido-ofertas">
+
+            <!-- PRECIOS REBAJADOS -->
+    <section id="rebajas" class="rebajas" hidden>
+
+        <div class="titulo-ofertas">
+
+            <div>
+                <h2>🏷️ Precios rebajados y cupones</h2>
+                <p id="rebajas-info"></p>
+                <details class="notas"><summary>Cómo leer estos precios</summary><p id="rebajas-notas"></p></details>
+            </div>
+
+            <div class="rebajas-filtros">
+                <select id="tiendaRebajas" aria-label="Cadena">
+                    <option value="">Todas las cadenas</option>
+                </select>
+                <select id="seccionRebajas" aria-label="Sección">
+                    <option value="">Todas las secciones</option>
+                </select>
+                <select id="ordenRebajas" aria-label="Ordenar productos">
+                    <option value="rebaja">Mayor rebaja</option>
+                    <option value="precio">Menor precio</option>
+                </select>
+            </div>
+
+        </div>
+
+        <div id="rebajas-lista" class="rebajas-lista"></div>
+
+        <button type="button" id="ver-mas-rebajas" class="boton-ver-mas" hidden></button>
+
+    </section>
+
+            <!-- DESCUENTOS CON TARJETA -->
+            <section id="ofertas">
+
+            <div class="titulo-ofertas">
+
+                <div>
+                    <h2>💳 Descuentos con tarjeta</h2>
+                    <p id="ofertas-verificadas"></p>
+                </div>
+
+                <span class="contador-ofertas">
+                    
+                </span>
+
+            </div>
+
+            <div class="ofertas-grid"></div>
+
+            <button type="button" id="ver-mas-ofertas" class="boton-ver-mas" hidden></button>
+
+            </section>
+
+        </div>
+
+    </section>
+
+</main>
+
+<!-- BARRA DE ABAJO: solo en celulares -->
+<nav class="barra-abajo" aria-label="Secciones">
+    <a href="#inicio"><span>🏠</span>Inicio</a>
+    <a href="#rebajas"><span>🏷️</span>Precios</a>
+    <a href="#ofertas"><span>💳</span>Descuentos</a>
+    <a href="#directorio-comercios"><span>🏪</span>Comercios</a>
+    <button type="button" onclick="abrirAviso()"><span>💬</span>Avisar</button>
+</nav>
+
+<!-- AVISOS DE QUIENES PRUEBAN -->
+<dialog id="aviso" aria-labelledby="aviso-titulo">
+    <form method="dialog">
+        <h2 id="aviso-titulo">¿Qué falta o qué está mal?</h2>
+        <label for="aviso-tipo">Tipo de aviso</label>
+        <select id="aviso-tipo">
+            <option>Un precio o descuento está mal</option>
+            <option>Falta un comercio u oferta</option>
+            <option>Algo no funciona</option>
+            <option>Una idea</option>
+        </select>
+        <label for="aviso-texto">Contalo con tus palabras</label>
+        <textarea id="aviso-texto" rows="5" placeholder="Por ejemplo: en tal comercio el precio era otro"></textarea>
+        <p>Se agregan la zona, la búsqueda y la categoría que estás usando. Nada más.</p>
+        <p id="aviso-estado" aria-live="polite"></p>
+        <div class="aviso-botones">
+            <button type="submit" value="cerrar">Cerrar</button>
+            <button type="button" id="aviso-enviar">Enviar aviso</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- JAVASCRIPT -->
+<script src="datos/ofertas.js?v=20261222v"></script>
+<script src="datos/ofertas_auto.js"></script>
+<script src="datos/rebajas.js"></script>
+<script src="script.js?v=20261222v"></script>
+<script src="datos/comercios_ampliado.js?v=20261222v"></script>
+<script src="directorio.js?v=20261222v"></script>
+<script src="app.js?v=20261222v"></script>
+</body>
+</html>
