@@ -1,0 +1,71 @@
+# Todos los días a las 9:07 de Uruguay lee las ofertas, las guarda y publica la página.
+# También publica cada vez que se sube un cambio, sin volver a leer las ofertas.
+name: Actualizar y publicar
+
+on:
+  schedule:
+    - cron: "7 12 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: America/Montevideo
+      PYTHONIOENCODING: utf-8
+    environment:
+      name: github-pages
+      url: ${{ steps.pagina.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        if: github.event_name != 'push'
+        with:
+          python-version: "3.15"
+
+      # El programa termina con 1 si falló alguna tienda: no es grave, conserva lo anterior.
+      # Se corta solo si no llegó al final o si no respondió ninguna.
+      - name: Leer las ofertas
+        if: github.event_name != 'push'
+        run: |
+          python -u actualizar_ofertas.py 2>&1 | tee salida.txt || true
+          cat salida.txt >> "$GITHUB_STEP_SUMMARY"
+          grep -q "^Total:" salida.txt
+          grep -q "✓" salida.txt
+
+      - name: Guardar las ofertas
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/ofertas_auto.js datos/rebajas.js datos/cache_ofertas.json datos/historial_precios.json
+          git commit -m "Ofertas del $(date +%d/%m/%Y)" || exit 0
+          git pull --rebase
+          git push
+
+      - name: Juntar la página
+        run: |
+          mkdir -p _site/datos
+          cp *.html *.css *.js app.webmanifest _site/
+          cp -r iconos _site/
+          cp datos/*.js _site/datos/
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - id: pagina
+        uses: actions/deploy-pages@v5
