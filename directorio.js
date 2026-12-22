@@ -48,6 +48,7 @@ async function cargarDirectorio() {
             <p><strong>Fuentes de información:</strong></p>
             <p>Comercios originales: Guiadeo / supermercados.com.uy. Licencia CC BY 4.0.</p>
             <p>Datos geográficos: © OpenStreetMap contributors. Licencia ODbL 1.0.</p>
+            <p>Más comercios: Overture Maps Foundation, con datos de Meta, Microsoft, Foursquare y otros. Licencias CDLA Permissive 2.0 y Apache 2.0.</p>
             <p>La presencia en el directorio no confirma actividad comercial actual ni horarios vigentes.</p>
         </div>
     `;
