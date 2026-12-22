@@ -244,3 +244,29 @@ article.comercio:hover, .directorio-card:hover { transform: none; box-shadow: 0 
     .hoy-lista::-webkit-scrollbar { display: none; }
     .hoy-tarjeta { scroll-snap-align: start; }
 }
+
+/* Íconos de línea y fotos de productos */
+.icono { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.2em; }
+h2 .icono { color: var(--verde); }
+.buscador-principal button .icono { width: 22px; height: 22px; color: #444; }
+.categorias button span { color: var(--verde-oscuro); }
+.categorias button span .icono { width: 27px; height: 27px; stroke-width: 1.6; vertical-align: 0; }
+.portada-grafico { width: 120px; height: 120px; }
+.portada-oferta { color: var(--verde); }
+.portada-oferta .icono { width: 56px; height: 56px; stroke-width: 1.3; vertical-align: 0; }
+.hoy-icono { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--verde-claro); color: var(--verde-oscuro); }
+.hoy-icono .icono { width: 24px; height: 24px; }
+.rebaja-foto { position: relative; height: 170px; background: white; color: #8a968e; }
+.rebaja-foto img { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; padding: 10px; object-fit: contain; }
+.rebaja-foto .icono { width: 52px; height: 52px; stroke-width: 1.2; }
+.boton-compartir.chico { background: rgba(255, 255, 255, 0.85); }
+.boton-directorio .icono { margin-right: 2px; }
+.barra-abajo .icono { width: 23px; height: 23px; stroke-width: 1.7; vertical-align: 0; }
+@media (max-width: 900px) {
+    .portada-grafico { width: 76px; height: 76px; }
+    .rebaja-foto { height: 140px; }
+    .portada-oferta .icono { width: 40px; height: 40px; }
+    .categorias button span .icono { width: 25px; height: 25px; }
+}
+.rebajas-lista .ofertas-vacio { grid-column: 1 / -1; }
+.boton-ampliar { display: block; margin: 12px auto 0; padding: 12px 20px; border: 0; border-radius: 6px; background: var(--verde); color: white; font: inherit; font-weight: 700; cursor: pointer; }

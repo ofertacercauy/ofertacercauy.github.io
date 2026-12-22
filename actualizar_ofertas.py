@@ -555,11 +555,31 @@ def numero(t):
     return float(re.sub(r"[^\d,]", "", t).replace(",", "."))
 
 
-def rebaja(tienda, nombre, seccion, precio, antes, fuente):
+def foto(url, base=""):
+    """Dirección de la foto en la web de la tienda, sin 'https://' para que el archivo pese menos."""
+    url = html.unescape(url or "").strip()
+    if url.startswith("/") and not url.startswith("//"):
+        url = base + url
+    return re.sub(r"^(https?:)?//", "", url) if re.match(r"(https?:)?//\S+$", url) else ""
+
+
+def foto_en(bloque, parte="", base=""):
+    """La primera foto de un bloque de página cuya dirección contiene esa parte (así se saltean los sellos y logos)."""
+    direcciones = re.findall(r"""<img\b[^>]*?\s(?:data-)?src=["']([^"']+)["']""", bloque)
+    return next((foto(u, base) for u in direcciones if parte in u and not re.search(r"\.svg|^data:", u)), "")
+
+
+def foto_vtex(producto):
+    fotos = producto["items"][0].get("images") or [{}]
+    return foto(re.sub(r"(/arquivos/ids/\d+)(?:-[^/]*)?/.*", r"\1-300-300", fotos[0].get("imageUrl", "")))
+
+
+def rebaja(tienda, nombre, seccion, precio, antes, fuente, imagen=""):
     if not 0 < precio < antes * 0.95:
         return []
     return [{"tienda": tienda, "nombre": re.sub(r"\s+", " ", nombre.replace("\\/", "/")).strip(), "seccion": seccion,
-             "precio": precio, "antes": antes, "descuento": round(100 * (1 - precio / antes)), "fuente": fuente}]
+             "precio": precio, "antes": antes, "descuento": round(100 * (1 - precio / antes)), "fuente": fuente}
+            | ({"foto": imagen} if imagen else {})]
 
 
 def leer_vtex(tienda, base, secciones):
@@ -577,7 +597,7 @@ def leer_vtex(tienda, base, secciones):
                 if vendedor and vendedor["commertialOffer"]["AvailableQuantity"] > 0:
                     o = vendedor["commertialOffer"]
                     nuevas += rebaja(tienda, p["productName"], nombre, o["Price"], o["ListPrice"],
-                                     f"{base}/{p['linkText']}/p")
+                                     f"{base}/{p['linkText']}/p", foto_vtex(p))
             filas += nuevas
             # Vienen ordenados por rebaja: si una página no trae ninguna, no hay más
             if len(lote) < 50 or not nuevas:
@@ -617,7 +637,7 @@ def leer_tata(ctx):
                 if vendedor and vendedor["commertialOffer"]["AvailableQuantity"] > 0:
                     o = vendedor["commertialOffer"]
                     nuevas += rebaja("Ta-Ta", p["productName"], nombre, o["Price"], o["ListPrice"],
-                                     f"https://www.tata.com.uy/{p['linkText']}/p")
+                                     f"https://www.tata.com.uy/{p['linkText']}/p", foto_vtex(p))
             filas += nuevas
             if len(lote) < 50 or not nuevas:
                 break
@@ -645,7 +665,7 @@ def leer_gdu(tienda, base):
             ahora = antes and re.search(r'(?s)class="text".*?class="val">([\d.,]+)', b[antes.end():])
             if enlace and ahora:
                 filas += rebaja(tienda, html.unescape(enlace[2]), seccion, numero(ahora[1]), numero(antes[1]),
-                                base + enlace[1])
+                                base + enlace[1], foto_en(b, base=base))
         return filas
 
     # De a una y con pausa: si se va más rápido, el servidor lo rechaza
@@ -683,7 +703,7 @@ def leer_farmashop(ctx):
             ahora = re.search(r'(?s)class="price regular_price">([^<]+)<', b)
             if enlace and antes and ahora and "stock unavailable" not in b:
                 filas += rebaja("Farmashop", texto(enlace[2]), seccion_farmacia(url.rsplit("/", 1)[1]),
-                                numero(ahora[1]), numero(antes[1]), enlace[1])
+                                numero(ahora[1]), numero(antes[1]), enlace[1], foto_en(b, "/catalog/product/"))
         return filas
 
     return en_paralelo(leer, grupos)
@@ -704,7 +724,7 @@ def leer_sanroque(ctx):
             antes = re.search(r'(?s)<del class="precio lista">.*?class="monto">([^<]+)<', b)
             if enlace and ahora and antes and "data-disp='1'" in b[:600]:
                 filas += rebaja("San Roque", html.unescape(enlace[2]), seccion_farmacia(grupo),
-                                numero(ahora[1]), numero(antes[1]), enlace[1])
+                                numero(ahora[1]), numero(antes[1]), enlace[1], foto_en(b, "/catalogo/"))
         return filas
 
     return en_paralelo(leer, [(g, n) for g in grupos for n in range(1, 6)])
@@ -748,11 +768,12 @@ def leer_fenicio(tienda, base, locales, listas, maximo=240, defecto="Ropa"):
                     if not (enlace and ahora and codigo) or not re.search(r"data-disp=['\"]1", b[:900]):
                         continue
                     nombre = html.unescape(enlace[2] or "") or texto(enlace[3])
+                    imagen = foto_en(b, "/catalogo/")
                     if promo:
-                        nuevas = rebaja(tienda, nombre, seccion_ropa(nombre, defecto), promo / 2, numero(ahora[1]), enlace[1])
+                        nuevas = rebaja(tienda, nombre, seccion_ropa(nombre, defecto), promo / 2, numero(ahora[1]), enlace[1], imagen)
                         extra = {"nota": f"Cada una llevando 2 (promo 2 x ${promo:,})".replace(",", ".")}
                     else:
-                        nuevas = antes and rebaja(tienda, nombre, seccion_ropa(nombre, defecto), numero(ahora[1]), numero(antes[1]), enlace[1])
+                        nuevas = antes and rebaja(tienda, nombre, seccion_ropa(nombre, defecto), numero(ahora[1]), numero(antes[1]), enlace[1], imagen)
                         extra = {}
                     if moneda and "USD" in moneda[1]:
                         extra["moneda"] = "USD"
@@ -811,6 +832,11 @@ TIENDAS = json.loads((DATOS / "tiendas.json").read_text(encoding="utf-8"))
 POR_TIENDA = 60  # las mayores rebajas de cada una
 
 
+def foto_shopify(p):
+    u = (p.get("images") or [{}])[0].get("src", "")
+    return foto(u + ("&" if "?" in u else "?") + "width=300") if u else ""
+
+
 def lista_shopify(t):
     base, filas = t["base"], []
     try:
@@ -823,7 +849,7 @@ def lista_shopify(t):
             opciones = [(float(v["price"]), float(v["compare_at_price"])) for v in p["variants"]
                         if v.get("available") and v.get("compare_at_price")]
             if opciones:
-                filas.append((p["title"], *min(opciones), f"{base}/products/{p['handle']}", moneda))
+                filas.append((p["title"], *min(opciones), f"{base}/products/{p['handle']}", moneda, foto_shopify(p)))
         if len(lote) < 250:
             break
         time.sleep(0.5)
@@ -839,7 +865,8 @@ def lista_woo(t):
             if p.get("is_in_stock") and v["price"] and v["regular_price"]:
                 unidad = 10 ** v["currency_minor_unit"]
                 filas.append((texto(p["name"]), int(v["price"]) / unidad, int(v["regular_price"]) / unidad,
-                              p["permalink"], v["currency_code"]))
+                              p["permalink"], v["currency_code"],
+                              foto(next((i.get("thumbnail") or i.get("src") for i in p.get("images") or []), ""), t["base"])))
         if len(lote) < 50:
             break
         time.sleep(0.5)
@@ -853,7 +880,7 @@ def lista_vtex(t):
         v = next((v for v in p["items"][0]["sellers"] if v["sellerId"] == "1"), None)
         if v and v["commertialOffer"]["AvailableQuantity"] > 0:
             filas.append((p["productName"], v["commertialOffer"]["Price"], v["commertialOffer"]["ListPrice"],
-                          f"{t['base']}/{p['linkText']}/p", "UYU"))
+                          f"{t['base']}/{p['linkText']}/p", "UYU", foto_vtex(p)))
     return filas
 
 
@@ -867,11 +894,11 @@ def leer_generica(t):
         else:
             LOCALES[nombre] = t.get("locales", [])
             filas = []
-            for titulo, precio, antes, fuente, moneda in {
+            for titulo, precio, antes, fuente, moneda, imagen in {
                     "shopify": lista_shopify, "woo": lista_woo, "vtex": lista_vtex}[t["plataforma"]](t):
                 seccion = seccion_ropa(titulo, t["seccion"]) if t["rubro"] == "ropa" else t["seccion"]
                 filas += [f | ({"moneda": "USD"} if moneda == "USD" else {})
-                          for f in rebaja(nombre, titulo, seccion, precio, antes, fuente) if moneda in ("UYU", "USD")]
+                          for f in rebaja(nombre, titulo, seccion, precio, antes, fuente, imagen) if moneda in ("UYU", "USD")]
         # Más de 80% suele ser un precio mal cargado
         filas = [f for f in filas if f["descuento"] <= 80 and f["precio"] >= (1 if f.get("moneda") else 20)]
         return sorted(filas, key=lambda f: -f["descuento"])[:POR_TIENDA]
@@ -912,7 +939,7 @@ def leer_cifer(ctx):
                 if enlace and antes and ahora and enlace[1] not in vistas and "En stock" in b:
                     vistas.add(enlace[1])
                     for f in rebaja("Cifer", texto(enlace[2]), "Ferretería", numero(ahora[1] + (ahora[2] or "")),
-                                    numero(antes[1] + (antes[2] or "")), base + enlace[1]):
+                                    numero(antes[1] + (antes[2] or "")), base + enlace[1], foto_en(b, base=base)):
                         filas.append(f | ({"moneda": "USD"} if dolares else {}))
             if len(bloques) < 20 or not plantilla:
                 break
@@ -937,7 +964,7 @@ def leer_luissi(ctx):
             if enlace and nombre and precio and hay and float(hay[1]) > 0:
                 filas.append({"tienda": "Barraca Luissi", "nombre": texto(nombre[1]), "seccion": "Ferretería",
                               "precio": numero(precio[2]), "antes": None, "descuento": 0, "nota": nota,
-                              "fuente": base + enlace[1]} | ({"moneda": "USD"} if precio[1] == "USD" else {}))
+                              "fuente": base + enlace[1], "foto": foto_en(b, base=base)} | ({"moneda": "USD"} if precio[1] == "USD" else {}))
     return filas
 
 
@@ -953,9 +980,13 @@ def leer_cupones(tienda):
         datos = json.loads(CUPONES.read_text(encoding="utf-8"))[tienda]
         # lo que está entre <!-- --> son cupones retirados
         paginas = {u: re.sub(r"<!--.*?-->", "", bajar(u), flags=re.S) for u in {c.get("url", datos["pagina"]) for c in datos["cupones"]}}
+        def imagen(c):
+            hallada = re.search(r"""["'(]([^"'()\s]*""" + re.escape(c["imagen"]) + ")", paginas[c.get("url", datos["pagina"])])
+            return foto(hallada[1], "https://" + datos["pagina"].split("/")[2]) if hallada else ""
+
         vigentes = [{"tienda": tienda, "nombre": c["nombre"], "seccion": "Comida rápida", "precio": c["precio"],
                      "antes": None, "descuento": c["descuento"], "nota": c["nota"],
-                     "fuente": c.get("url", datos["pagina"])}
+                     "fuente": c.get("url", datos["pagina"]), "foto": imagen(c)}
                     for c in datos["cupones"] if c["imagen"] in paginas[c.get("url", datos["pagina"])]]
         if datos["patron"]:
             nuevas = set(re.findall(datos["patron"], paginas[datos["pagina"]])) - {c["imagen"] for c in datos["cupones"]}

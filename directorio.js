@@ -6,9 +6,9 @@ async function cargarDirectorio() {
     const contenedor = document.createElement("section");
     contenedor.id = "directorio-comercios";
     contenedor.innerHTML = `
-        <h2>🏪 Comercios</h2>
+        <h2><svg class="icono" aria-hidden="true"><use href="#i-tienda"></use></svg> Comercios</h2>
         <p id="cantidad-comercios">Cargando comercios...</p>
-        <p id="estado-ubicacion">📍 Ubicación no detectada.</p>
+        <p id="estado-ubicacion">Ubicación no detectada.</p>
 
         <div class="directorio-filtros">
             <input type="search" id="buscar-directorio"
@@ -36,7 +36,7 @@ async function cargarDirectorio() {
             <button type="button" id="limpiar-filtros">Limpiar filtros</button>
         </div>
 
-        <button type="button" id="buscar-cercanos">📍 Encontrar comercios cerca mío</button>
+        <button type="button" id="buscar-cercanos"><svg class="icono" aria-hidden="true"><use href="#i-pin"></use></svg> Encontrar comercios cerca mío</button>
         <div class="directorio-grid" id="lista-comercios" aria-live="polite"></div>
         <div class="directorio-paginacion">
             <button type="button" id="mostrar-mas-comercios" style="display:none;">
@@ -320,7 +320,7 @@ async function cargarDirectorio() {
 
     function buscarUbicacionUsuario() {
         if (!navigator.geolocation) {
-            textoUbicacion = "⚠️ Este navegador no da la ubicación. Elegí tu zona en la lista.";
+            textoUbicacion = "Este navegador no da la ubicación. Elegí tu zona en la lista.";
             actualizarPanelZona();
             return;
         }
@@ -337,13 +337,13 @@ async function cargarDirectorio() {
                 fijarUbicacion({
                     lat: posicion.coords.latitude,
                     lon: posicion.coords.longitude
-                }, "✅ Ubicación detectada. Se muestra primero lo más cercano.");
+                }, "Ubicación detectada. Se muestra primero lo más cercano.");
             },
             error => {
                 botonCercanos.disabled = false;
                 textoUbicacion = (error.code === 1
-                    ? "⚠️ El navegador no tiene permiso para ver tu ubicación."
-                    : "⚠️ No se pudo detectar tu ubicación.") + " Elegí tu zona en la lista.";
+                    ? "El navegador no tiene permiso para ver tu ubicación."
+                    : "No se pudo detectar tu ubicación.") + " Elegí tu zona en la lista.";
                 actualizarPanelZona();
             },
             { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
@@ -355,7 +355,7 @@ async function cargarDirectorio() {
         const panel = $("miUbicacion");
         if (panel) {
             panel.textContent = filtroRadio.value && !ubicacionUsuario
-                ? "⚠️ Para usar la distancia, primero activá tu ubicación o elegí una zona."
+                ? "Para usar la distancia, primero activá tu ubicación o elegí una zona."
                 : textoUbicacion;
         }
         const radioPanel = $("radioBusqueda");
@@ -397,15 +397,16 @@ async function cargarDirectorio() {
         });
     }
 
-    function agregarTexto(tarjeta, texto, clase = "") {
+    function agregarTexto(tarjeta, texto, clase = "", icono = "") {
         if (texto === null || texto === undefined || String(texto).trim() === "") return;
         const elemento = document.createElement("p");
         elemento.textContent = texto;
         if (clase) elemento.className = clase;
+        if (icono) conIcono(elemento, icono);
         tarjeta.appendChild(elemento);
     }
 
-    function agregarEnlace(contenedor, url, texto) {
+    function agregarEnlace(contenedor, url, texto, icono) {
         if (!url) return;
         try {
             const destino = new URL(String(url).startsWith("http") ? url : `https://${url}`);
@@ -413,6 +414,7 @@ async function cargarDirectorio() {
             const enlace = document.createElement("a");
             enlace.href = destino.href;
             enlace.textContent = texto;
+            conIcono(enlace, icono);
             enlace.target = "_blank";
             enlace.rel = "noopener noreferrer";
             enlace.className = "boton-directorio";
@@ -435,7 +437,7 @@ async function cargarDirectorio() {
         tipo.className = "directorio-tipo";
         tarjeta.appendChild(tipo);
 
-        agregarTexto(tarjeta, comercio.direccion ? `📍 ${comercio.direccion}` : "📍 Dirección no informada");
+        agregarTexto(tarjeta, comercio.direccion || "Dirección no informada", "", "pin");
 
         // La localidad calculada por cercanía se muestra como "Zona", no como dato exacto.
         const localidad = [
@@ -446,18 +448,18 @@ async function cargarDirectorio() {
         ].filter((valor, i, todos) => valor && todos.indexOf(valor) === i).join(" - ");
         agregarTexto(tarjeta, localidad || "Localidad/departamento no informado");
 
-        if (comercio.horario) agregarTexto(tarjeta, `🕒 ${comercio.horario}`);
+        if (comercio.horario) agregarTexto(tarjeta, comercio.horario, "", "reloj");
 
         const coordenadas = obtenerCoordenadas(comercio);
         if (ubicacionUsuario && coordenadas) {
             agregarTexto(tarjeta,
-                `📏 A ${textoKm(distanciaKm(ubicacionUsuario, coordenadas))} de distancia`);
+                `A ${textoKm(distanciaKm(ubicacionUsuario, coordenadas))} de distancia`, "", "mapa");
         }
 
         const activas = ofertasActivas(comercio);
         activas.slice(0, 3).forEach(oferta => agregarTexto(tarjeta,
-            `🔥 ${oferta.beneficio} con ${oferta.banco || "BROU"} · ${textoDias(oferta)}`,
-            "directorio-oferta"));
+            `${oferta.beneficio} con ${oferta.banco || "BROU"} · ${textoDias(oferta)}`,
+            "directorio-oferta", "etiqueta"));
         if (activas.length > 3) agregarTexto(tarjeta, `y ${activas.length - 3} ofertas más`);
 
         const botones = document.createElement("div");
@@ -467,7 +469,8 @@ async function cargarDirectorio() {
             const telefono = String(comercio.telefono);
             const llamar = document.createElement("a");
             llamar.href = `tel:${telefono.replace(/[^\d+]/g, "")}`;
-            llamar.textContent = "📞 Llamar";
+            llamar.textContent = "Llamar";
+            conIcono(llamar, "telefono");
             llamar.className = "boton-directorio";
             botones.appendChild(llamar);
         }
@@ -479,14 +482,15 @@ async function cargarDirectorio() {
                 whatsapp.href = `https://wa.me/${numero}`;
                 whatsapp.target = "_blank";
                 whatsapp.rel = "noopener noreferrer";
-                whatsapp.textContent = "💬 WhatsApp";
+                whatsapp.textContent = "WhatsApp";
+                conIcono(whatsapp, "charla");
                 whatsapp.className = "boton-directorio";
                 botones.appendChild(whatsapp);
             }
         }
 
-        agregarEnlace(botones, comercio.web, "🌐 Sitio web");
-        agregarEnlace(botones, comercio.instagram, "📷 Instagram");
+        agregarEnlace(botones, comercio.web, "Sitio web", "mundo");
+        agregarEnlace(botones, comercio.instagram, "Instagram", "camara");
 
         const mapa = document.createElement("a");
         mapa.href = coordenadas
@@ -496,7 +500,8 @@ async function cargarDirectorio() {
             )}`;
         mapa.target = "_blank";
         mapa.rel = "noopener noreferrer";
-        mapa.textContent = "🗺️ Cómo llegar";
+        mapa.textContent = "Cómo llegar";
+        conIcono(mapa, "mapa");
         mapa.className = "boton-directorio";
         botones.appendChild(mapa);
 
@@ -544,7 +549,7 @@ async function cargarDirectorio() {
         if (radio) {
             if (!ubicacionUsuario) {
                 estadoUbicacion.textContent =
-                    "⚠️ Para filtrar por distancia, primero activá tu ubicación o elegí una zona.";
+                    "Para filtrar por distancia, primero activá tu ubicación o elegí una zona.";
             } else {
                 resultados = resultados.filter(comercio => {
                     const coordenadas = obtenerCoordenadas(comercio);
@@ -704,7 +709,7 @@ async function cargarDirectorio() {
                 if (zona && !filtroRadio.value) filtroRadio.value = "5";
                 if (!zona) filtroRadio.value = "";
                 fijarUbicacion(zona || null, zona
-                    ? `✅ Mostrando primero lo más cercano al centro de ${zona.nombre}.`
+                    ? `Mostrando primero lo más cercano al centro de ${zona.nombre}.`
                     : TEXTO_SIN_UBICACION);
             },
             elegirRadio(valor) {
