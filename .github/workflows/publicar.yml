@@ -27,7 +27,7 @@ jobs:
       PYTHONIOENCODING: utf-8
     environment:
       name: github-pages
-      url: ${{ steps.pagina.outputs.page_url }}
+      url: https://ofertacercauy.github.io/
     steps:
       - uses: actions/checkout@v7
 
@@ -67,5 +67,12 @@ jobs:
         with:
           path: _site
 
-      - id: pagina
+      # GitHub a veces tarda en encontrar lo recién subido: se espera y, si falla, se prueba otra vez.
+      - run: sleep 30
+      - id: primero
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - if: steps.primero.outcome == 'failure'
+        run: sleep 60
+      - if: steps.primero.outcome == 'failure'
         uses: actions/deploy-pages@v5
