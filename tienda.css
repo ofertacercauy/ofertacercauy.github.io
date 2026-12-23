@@ -253,6 +253,18 @@ h2 .icono { color: var(--verde); }
 .categorias button span .icono { width: 27px; height: 27px; stroke-width: 1.6; vertical-align: 0; }
 .portada-grafico { width: 120px; height: 120px; }
 .portada-oferta { color: var(--verde); }
+.logo-local { position: relative; display: grid; place-items: center; }
+.logo-local.con-foto { width: 88px; height: 88px; border-radius: 10px; background: white; overflow: hidden; }
+.logo-local img, .hoy-icono img, .directorio-foto img { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; padding: 6px; object-fit: contain; }
+.hoy-icono, .directorio-foto { position: relative; overflow: hidden; }
+.hoy-icono.con-foto, .directorio-foto.con-foto { border: 1px solid #e1e5e2; background: white; }
+.hoy-icono.con-foto { width: 52px; height: 52px; border-radius: 8px; }
+.hoy-icono img { padding: 3px; }
+.directorio-foto { float: right; display: grid; place-items: center; width: 64px; height: 64px; margin: 0 0 8px 12px; border-radius: 10px; background: var(--verde-claro); color: var(--verde-oscuro); }
+.directorio-foto.con-foto { width: 84px; height: 84px; }
+.directorio-foto .icono { width: 30px; height: 30px; stroke-width: 1.5; }
+.directorio-foto img { padding: 4px; }
+.directorio-botones { clear: both; }
 .portada-oferta .icono { width: 56px; height: 56px; stroke-width: 1.3; vertical-align: 0; }
 .hoy-icono { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--verde-claro); color: var(--verde-oscuro); }
 .hoy-icono .icono { width: 24px; height: 24px; }
@@ -266,7 +278,9 @@ h2 .icono { color: var(--verde); }
     .portada-grafico { width: 76px; height: 76px; }
     .rebaja-foto { height: 140px; }
     .portada-oferta .icono { width: 40px; height: 40px; }
+    .logo-local.con-foto { width: 78px; height: 78px; }
     .categorias button span .icono { width: 25px; height: 25px; }
 }
 .rebajas-lista .ofertas-vacio { grid-column: 1 / -1; }
 .boton-ampliar { display: block; margin: 12px auto 0; padding: 12px 20px; border: 0; border-radius: 6px; background: var(--verde); color: white; font: inherit; font-weight: 700; cursor: pointer; }
+.directorio-aviso { color: #7a5200; font-size: 13px; }

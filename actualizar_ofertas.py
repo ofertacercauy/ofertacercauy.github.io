@@ -86,6 +86,20 @@ def leer_dias(t):
     return (sorted(set(hallados)), None) if hallados else ([], recortar(t, 60))
 
 
+def foto(url, base=""):
+    """Dirección de la foto en la web de la tienda, sin 'https://' para que el archivo pese menos."""
+    url = html.unescape(url or "").strip()
+    if url.startswith("/") and not url.startswith("//"):
+        url = base + url
+    return re.sub(r"^(https?:)?//", "", url) if re.match(r"(https?:)?//\S+$", url) else ""
+
+
+def foto_en(bloque, parte="", base=""):
+    """La primera foto de un bloque de página cuya dirección contiene esa parte (así se saltean los sellos y logos)."""
+    direcciones = re.findall(r"""<img\b[^>]*?\s(?:data-)?src=["']([^"']+)["']""", bloque)
+    return next((foto(u, base) for u in direcciones if parte in u and not re.search(r"\.svg|^data:", u)), "")
+
+
 def oferta(ident, banco, categoria, titulo, ben, detalle, fuente, **extra):
     if re.match(r"(ferreteria|pintureria|barraca)\b", norm(titulo)):
         categoria = "ferreteria"  # algunos bancos las ponen en Hogar o en cualquier rubro
@@ -97,6 +111,40 @@ def oferta(ident, banco, categoria, titulo, ben, detalle, fuente, **extra):
     }
     datos.update({k: v for k, v in extra.items() if v})
     return datos
+
+
+TIPOS_COMIDA = {"Restaurante", "Comida rápida", "Bar", "Cafetería", "Heladería", "Panadería", "Gastronomía",
+                "Rotisería y delicatessen", "Fábrica de pastas", "Catering"}
+
+
+def nombre_local(nombre):
+    """El nombre sin el rubro: «Pizzería Dominico» y «Dominico» son el mismo local."""
+    return re.sub(r"\b(restaurante?|resto|restobar|bar|pub|cafe|cafeteria|pizzeria|pizza|heladeria|helados?|panaderia|"
+                  r"confiteria|rotiseria|parrill\w*|chiviteria)\b", " ", norm(nombre)).replace(" ", "")
+
+
+def completar_fotos(ofertas):
+    """Si otro banco publica la imagen del mismo comercio (mismo nombre y rubro), se usa también en los que no la traen."""
+    clave = lambda o: (o["categoria"], norm(o["titulo"]))
+    fotos = {}
+    for o in ofertas:
+        if o.get("foto") and len(clave(o)[1]) >= 6:
+            fotos.setdefault(clave(o), o["foto"])
+    for o in ofertas:
+        if not o.get("foto") and clave(o) in fotos:
+            o["foto"] = fotos[clave(o)]
+    # Si no, la del comercio que se llama igual y está en el mismo departamento
+    locales = {}
+    for c in leer_js(DATOS / "comercios_ampliado.js").get("comercios", []):
+        imagen = c.get("foto") or (f'graph.facebook.com/{c["fb"]}/picture?type=large' if c.get("fb") and not c.get("sf") else "")
+        if imagen and c["tipo"] in TIPOS_COMIDA:
+            locales.setdefault((c["departamento"], nombre_local(c["nombre"])), imagen)
+    for o in ofertas:
+        if not o.get("foto") and o["categoria"] == "restaurante" and not o.get("comercios") and len(nombre_local(o["titulo"])) >= 5:
+            for d in o.get("departamentos") or []:
+                if imagen := locales.get((d, nombre_local(o["titulo"]))):
+                    o["foto"] = imagen
+                    break
 
 
 def categoria_por_texto(t, defecto="servicios"):
@@ -126,6 +174,12 @@ SCOTIA = "https://www.scotiabank.com.uy/Personas/Tarjetas/Beneficios/default"
 def campo(bloque, nombre):
     m = re.search(rf"(?m)\b{nombre}\s*:\s*(['\"`])((?:\\.|(?!\1).)*)\1", bloque, re.S)
     return html.unescape(re.sub(r"\\(.)", r"\1", m[2])).strip() if m else ""
+
+
+def logo_scotia(bloque):
+    """El logo, y no la foto: las fotos de comida pueden ser genéricas. El servidor lo achica si se le pide."""
+    logo = foto(campo(bloque, "logo"), "https://www.scotiabank.com.uy")
+    return logo + "?w=240" if logo.startswith("cdn.aglty.io") and re.search(r"\.(png|jpe?g|webp)$", logo, re.I) else logo
 
 
 def leer_scotia(ctx):
@@ -165,7 +219,7 @@ def leer_scotia(ctx):
             dias=dias, diasTexto=dias_texto, desde=desde,
             hasta=None if hasta > "2100" else hasta, departamentos=deptos,
             localidad=campo(bloque, "localidad"), tope=f"${tope[1].rstrip('.')}" if tope else "",
-            condiciones=recortar(legal)))
+            condiciones=recortar(legal), foto=logo_scotia(bloque)))
         if dias == []:
             ofertas[-1]["dias"] = []
     return ofertas
@@ -206,7 +260,7 @@ def leer_santander(ctx):
             nombre = re.search(r'(?s)field--name-title[^>]*>(.*?)</span>', parte)
             cuerpo = re.search(r'(?s)field--name-body[^>]*>(.*?)</div>', parte)
             if enlace and nombre and cuerpo:
-                res[enlace[1]] = (texto(nombre[1]), texto(cuerpo[1]))
+                res[enlace[1]] = (texto(nombre[1]), texto(cuerpo[1]), foto_en(parte, "square_thumb", SANTANDER))
         return res
 
     tarjetas = extraer(lista)
@@ -227,7 +281,7 @@ def leer_santander(ctx):
 
     fichas = ctx.fichas({SANTANDER + u: ficha_santander for u in tarjetas})
     ofertas = []
-    for u, (nombre, cuerpo) in tarjetas.items():
+    for u, (nombre, cuerpo, imagen) in tarjetas.items():
         ben, ficha = beneficio(cuerpo), fichas.get(SANTANDER + u)
         if not ben or not ficha:
             continue
@@ -238,7 +292,7 @@ def leer_santander(ctx):
             categoria_por_texto(por_url.get(u, ""), "") or categoria_por_texto(nombre + " " + cuerpo),
             nombre, ben, recortar(cuerpo), SANTANDER + u, puntos=puntos, hasta=ficha["hasta"],
             departamentos=sorted({d for d in (ctx.departamento(*p) for p in puntos) if d}),
-            condiciones=ficha["condiciones"]))
+            condiciones=ficha["condiciones"], foto=imagen))
         if varia:
             ofertas[-1].update(dias=[], diasTexto="Según el día")
     return ofertas
@@ -271,8 +325,30 @@ def deptos_en(t):
                   | {d for d, patron in LUGARES.items() if re.search(rf"\b(?:{patron})\b", t)})
 
 
+def punto_mapa(enlace):
+    """Coordenadas del local a partir del enlace corto de Google Maps. Solo se lee a dónde lleva, no la página."""
+    class SinSeguir(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *_):
+            return None
+    try:
+        urllib.request.build_opener(SinSeguir).open(urllib.request.Request(enlace, headers={"User-Agent": "Mozilla/5.0"}), timeout=10)
+        return None
+    except urllib.error.HTTPError as error:
+        destino = error.headers.get("Location") or ""
+    except Exception:
+        return None
+    m = re.search(r"!3d(-3\d\.\d+)!4d(-5\d\.\d+)", destino) or re.search(r"[@/=](-3\d\.\d+),(?:\+|%20)?(-5\d\.\d+)", destino)
+    return [round(float(m[1]), 5), round(float(m[2]), 5)] if m else None
+
+
 def ficha_bbva(url):
-    cuerpo = texto(bajar(url), " | ")
+    pagina = bajar(url)
+    cuerpo = texto(pagina, " | ")
+    sucursales = []  # [dirección, coordenadas]
+    for trozo in re.finditer(r'(?s)([^<>]{6,200})(?:<[^>]*>\s*)*?<a [^>]*?(https://(?:maps\.app\.)?goo\.gl/[\w/]+)', pagina[pagina.find("Vigencia"):]):
+        punto = punto_mapa(trozo[2])
+        if punto:
+            sucursales.append([texto(trozo[1]).strip(" (,.-:"), punto])
     inicio = cuerpo.find("Vigencia")
     antes = cuerpo[:inicio].rstrip(" |").split(" | ")
     vence = re.search(r"Vigencia:?[ |]*(\d{1,2}) de (\w+) (?:de |del )?(\d{4})", cuerpo)
@@ -280,6 +356,7 @@ def ficha_bbva(url):
     aviso = re.search(r"El beneficio aplica.*?(?= \| Consigue|$)", cuerpo[inicio:])
     locales = re.search(r"(?s)Locale?s?\b.*?(?=Web:|Redes|El beneficio|Consigue|$)", cuerpo[inicio:])
     return {
+        "sucursales": sucursales,
         "locales": recortar(locales[0].replace(" | ", " "), 1500) if locales else "",
         "titulo": antes[-2] if len(antes) > 1 else "", "lugar": antes[-1],
         "hasta": f"{vence[3]}-{MESES[norm(vence[2])]:02d}-{int(vence[1]):02d}"
@@ -295,6 +372,8 @@ def leer_bbva(ctx):
     with ThreadPoolExecutor(4) as grupo:
         todas = [primera, *grupo.map(lambda p: bajar(BBVA + p), paginas)]
     urls = sorted({BBVA + u for p in todas for u in re.findall(rf'href="({BBVA_LISTA}/[\w-]+/[\w-]+\.html)"', p)})
+    fotos = {BBVA + u: foto(i, BBVA) for p in todas for u, i in
+             re.findall(r'(?s)<a [^>]*class="card__image[^>]*href="([^"]+)"[^>]*>.*?<img[^>]*\ssrc="([^"]+)"', p)}
     fichas = ctx.fichas({u: ficha_bbva for u in urls})
     ofertas = []
     for u, f in fichas.items():
@@ -304,14 +383,15 @@ def leer_bbva(ctx):
         if not ben or not f["hasta"] or not f["titulo"]:
             continue
         # Primero lo que dice el título; si no nombra lugar, las direcciones de los locales
-        deptos = deptos_en(f["lugar"]) or deptos_en(f["locales"])
+        puntos = [p for _, p in f.get("sucursales", [])]
+        deptos = deptos_en(f["lugar"]) or deptos_en(f["locales"]) or sorted({d for d in (ctx.departamento(*p) for p in puntos) if d})
         rubro = u.split("/descuentos/")[1].split("/")[0]
         ofertas.append(oferta(
             "bbva-" + u.rsplit("/", 1)[1][:-5].lower(), "BBVA",
             {"cuidado-personal": "servicios", "opticas": "servicios", "mascotas": "servicios",
              "vida-activa": "servicios"}.get(rubro) or categoria_por_texto(rubro + " " + f["lugar"]),
             f["titulo"], ben, recortar(f"{f['lugar']}. {f['descuentos']}".lstrip(". ")), u, hasta=f["hasta"],
-            departamentos=deptos, condiciones=f["condiciones"]))
+            departamentos=deptos, condiciones=f["condiciones"], foto=fotos.get(u), puntos=puntos))
     return ofertas
 
 
@@ -553,20 +633,6 @@ def numero(t):
     if re.search(r"^\D*\d+\.\d{1,2}\s*$", t):
         return float(re.sub(r"[^\d.]", "", t))
     return float(re.sub(r"[^\d,]", "", t).replace(",", "."))
-
-
-def foto(url, base=""):
-    """Dirección de la foto en la web de la tienda, sin 'https://' para que el archivo pese menos."""
-    url = html.unescape(url or "").strip()
-    if url.startswith("/") and not url.startswith("//"):
-        url = base + url
-    return re.sub(r"^(https?:)?//", "", url) if re.match(r"(https?:)?//\S+$", url) else ""
-
-
-def foto_en(bloque, parte="", base=""):
-    """La primera foto de un bloque de página cuya dirección contiene esa parte (así se saltean los sellos y logos)."""
-    direcciones = re.findall(r"""<img\b[^>]*?\s(?:data-)?src=["']([^"']+)["']""", bloque)
-    return next((foto(u, base) for u in direcciones if parte in u and not re.search(r"\.svg|^data:", u)), "")
 
 
 def foto_vtex(producto):
@@ -1117,6 +1183,7 @@ def main():
         (productos if es_tienda else ofertas).extend(nuevas)
         if fecha:
             (fechas_tiendas if es_tienda else fechas_bancos)[nombre] = fecha
+    completar_fotos(ofertas)
     guardar_js(SALIDA, "OFERTAS_AUTO", {"fuentes": fechas_bancos, "ofertas": ofertas})
     guardar_js(REBAJAS, "REBAJAS", {"fuentes": fechas_tiendas,
                                      "locales": previas_rebajas.get("locales", {}) | {t: p for t, p in LOCALES.items() if p or (t in GENERICAS and t not in previas_rebajas.get("locales", {}))},

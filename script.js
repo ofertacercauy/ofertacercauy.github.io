@@ -210,7 +210,7 @@ function crearTarjetaOferta(oferta, cerca, km) {
     const tarjeta = crearElemento("article", "comercio");
 
     const portada = crearElemento("div", "portada-oferta");
-    portada.append(crearIcono(ICONOS[oferta.categoria] || "etiqueta"));
+    portada.append(crearFoto(fotoOferta(oferta), "logo-local", iconoRubro(oferta.titulo, oferta.categoria, oferta.tipoLocal)));
     const hoy = valeHoy(oferta);
     portada.append(crearElemento("span", "etiqueta-descuento", oferta.beneficio));
     if (hoy !== null) {
@@ -400,9 +400,7 @@ function mostrarHoy(consulta, porOferta, radio, hayUbicacion) {
 
     lista.replaceChildren(...elegidas.map(({ oferta, cerca, km }) => {
         const tarjeta = crearElemento("article", "hoy-tarjeta");
-        const icono = crearElemento("span", "hoy-icono");
-        icono.append(crearIcono(ICONOS[oferta.categoria] || "etiqueta"));
-        icono.setAttribute("aria-hidden", "true");
+        const icono = crearFoto(fotoOferta(oferta), "hoy-icono", iconoRubro(oferta.titulo, oferta.categoria, oferta.tipoLocal));
         const titulo = crearElemento("h3");
         const enlace = crearElemento("a", "enlace-tarjeta", oferta.titulo);
         enlace.href = oferta.fuente;
@@ -464,10 +462,141 @@ const ICONO_SECCION = {
     "Tecnología": "celular",
 };
 
-// La foto se muestra desde la web de la tienda. Si no hay o no carga, queda el ícono de la sección.
-function crearFoto(producto) {
-    const marco = crearElemento("span", "rebaja-foto");
-    const icono = () => marco.replaceChildren(crearIcono(ICONO_SECCION[producto.seccion] || "etiqueta"));
+// Dibujo de cada rubro, para cuando no hay logo del local
+const ICONO_TIPO = {
+    "Heladería": "helado",
+    "Panadería": "pan",
+    "Cafetería": "taza",
+    "Bar": "cerveza",
+    "Comida rápida": "hamburguesa",
+    "Rotisería y delicatessen": "parrilla",
+    "Fábrica de pastas": "pasta",
+    "Carnicería": "carne",
+    "Pescadería": "pescado",
+    "Frutería y verdulería": "manzana",
+    "Quesería": "queso",
+    "Almacén": "bolsa",
+    "Mayorista": "caja",
+    "Quiosco": "tienda",
+    "Alojamiento y turismo": "cama",
+    "Agencia de viajes": "avion",
+    "Información turística": "mapa",
+    "Peluquería": "tijera",
+    "Belleza": "brillo",
+    "Perfumería y cosmética": "labial",
+    "Taller mecánico": "llave",
+    "Repuestos automotores": "llave",
+    "Lavadero de autos": "gota",
+    "Estación de servicio": "surtidor",
+    "Neumáticos": "rueda",
+    "Motos": "moto",
+    "Automotor": "auto",
+    "Bicicletas": "bici",
+    "Ferretería": "llave",
+    "Pinturería": "rodillo",
+    "Pintura": "rodillo",
+    "Construcción": "ladrillos",
+    "Materiales de construcción": "ladrillos",
+    "Carpintería": "llave",
+    "Electricista": "enchufe",
+    "Sanitaria": "gota",
+    "Garrafas y gas": "llama",
+    "Muebles y hogar": "sillon",
+    "Bazar": "taza",
+    "Vivero y jardinería": "hoja",
+    "Agro": "hoja",
+    "Florería": "flor",
+    "Calzado": "zapato",
+    "Vestimenta": "remera",
+    "Sastrería": "tijera",
+    "Joyería": "anillo",
+    "Óptica": "lentes",
+    "Farmacia": "pastilla",
+    "Salud": "cruz",
+    "Veterinaria": "huella",
+    "Mascotas": "huella",
+    "Banco": "banco",
+    "Cajero": "billete",
+    "Préstamos": "billete",
+    "Correo": "sobre",
+    "Informática": "computadora",
+    "Electrónica": "enchufe",
+    "Telefonía": "celular",
+    "Librería": "libro",
+    "Papelería": "libro",
+    "Fotocopias e impresión": "impresora",
+    "Fotografía": "camara",
+    "Lavandería": "lavarropas",
+    "Juguetería": "juguete",
+    "Regalos": "regalo",
+    "Deportes": "pelota",
+    "Centro comercial": "bolsa",
+    "Comercio": "tienda",
+    "Tienda": "tienda"
+};
+
+// En la gastronomía el nombre suele decir más que el tipo: "Heladería...", "Pizzería..."
+const ICONO_COMIDA = [
+    [/helad|gelat|ice cream|\b(grido|pecas|freddo|la cigale)\b/, "helado"],
+    [/pizz/, "pizza"],
+    [/panader|confiter|pasteler|bakery|alfajor|medialuna/, "pan"],
+    [/chivit|burger|hamburg/, "hamburguesa"],
+    [/parrill|asador|churrasq|rotiser/, "parrilla"],
+    [/\bcafe|cafeter|coffee/, "taza"],
+    [/\b(pub|bar|cervecer\w*|beer|birra)\b/, "cerveza"],
+    [/pescad|marisc/, "pescado"],
+    [/pastas\b/, "pasta"]
+];
+
+function iconoRubro(nombre, categoria, tipo) {
+    const simple = sinTildes(nombre);
+    const comida = categoria === "restaurante" && ICONO_COMIDA.find(([regla]) => regla.test(simple));
+    return comida ? comida[1] : ICONO_TIPO[tipo] || ICONOS[categoria] || "tienda";
+}
+
+function sinTildes(texto) {
+    return String(texto).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+// Logo oficial de cada cadena, tomado de su propia web: [comienzo del nombre, rubro, dirección]
+const LOGOS_CADENA = [
+    ["grido", "restaurante", "argentina.gridohelado.com/wp-content/uploads/2021/03/cropped-grido-logo_g-1-180x180.png"],
+    ["burger king", "restaurante", "www.burgerking.com.uy/images/logo-bk.svg"],
+    ["subway", "restaurante", "subway.com.uy/wp-content/uploads/2023/10/Subway.logo_.8.5.svg-1024x204.png"],
+    ["starbucks", "restaurante", "www.starbucks.com.uy/icons/apple-touch-icon.png"],
+    ["sbarro", "restaurante", "sbarro.com/wp-content/themes/foundationpress/assets/images/icons/apple-icon-180x180.png?v=2"],
+    ["mostaza", "restaurante", "www.mostazaweb.com.ar/wp-content/uploads/2026/12/MOSTAZA-Favicon-512x512-1-300x300.png"],
+    ["porto vanila", "restaurante", "portovanila.com/wp-content/uploads/cropped-logo-cuadrado-180x180.png"],
+    ["la cigale", "restaurante", "lacigale.com.uy/web/image/1357-a270363f/Logo_La_Cigale-Recortado.webp"],
+    ["medialunas calentitas", "restaurante", "medialunascalentitas.com/wp-content/uploads/2026/10/logoMLC.svg"],
+    ["fans", "restaurante", "storage.googleapis.com/mellow-dff6e.appspot.com/brands/fans/profile/fans.webp"],
+    ["ta ta", "supermercado", "www.tata.com.uy/icons/icon-256x256.png"],
+    ["el dorado", "supermercado", "eldoradouy.vtexassets.com/assets/vtex/assets-builder/eldoradouy.fizzmod-theme/7.0.7/img/logo2___c2f2226cd2891ec61ee83af2b91163cd.svg"],
+    ["disco", "supermercado", "www.disco.com.uy/img/Disco/icon.png"],
+    ["devoto", "supermercado", "www.devoto.com.uy/img/Devoto/icon.png"],
+    ["macro mercado", "supermercado", "www.macromercado.com.uy/wp-content/themes/locurasleal/img/logo.svg"],
+    ["cifer", "ferreteria", "www.cifer.com.uy/artworks/artworks_cifercomuy/apple-touch-icon.png"],
+    ["toto", "ropa", "totouy.vtexassets.com/assets/vtex/assets-builder/totouy.totouy-app/1.3.2/seo/apple-touch-icon-180___dc1cb30e2ace4b96c3b9ade4fa9b8d3f.png"],
+    ["tata", "supermercado", "www.tata.com.uy/icons/icon-256x256.png"],
+    ["macromercado", "supermercado", "www.macromercado.com.uy/wp-content/themes/locurasleal/img/logo.svg"]
+];
+
+function logoCadena(nombre, rubro) {
+    const simple = `${sinTildes(nombre)} `;
+    return LOGOS_CADENA.find(([cadena, suRubro]) => suRubro === rubro && simple.startsWith(`${cadena} `))?.[2];
+}
+
+function fotoOferta(oferta) {
+    return { foto: logoCadena(oferta.titulo, oferta.categoria) || oferta.foto };
+}
+
+// La foto o el logo se muestran desde la web de la tienda, el banco o el local. Si no hay o no cargan, queda el ícono.
+function crearFoto(producto, clase = "rebaja-foto", dibujo = ICONO_SECCION[producto.seccion]) {
+    const marco = crearElemento("span", clase);
+    const icono = () => {
+        marco.classList.remove("con-foto");
+        marco.replaceChildren(crearIcono(dibujo || "etiqueta"));
+    };
     marco.setAttribute("aria-hidden", "true");
     icono(); // se ve hasta que llega la foto
     if (!producto.foto) return marco;
@@ -476,7 +605,10 @@ function crearFoto(producto) {
     foto.referrerPolicy = "no-referrer";
     foto.alt = "";
     foto.addEventListener("error", icono, { once: true });
-    foto.addEventListener("load", () => marco.querySelector("svg")?.remove(), { once: true });
+    foto.addEventListener("load", () => {
+        marco.querySelector("svg")?.remove();
+        marco.classList.add("con-foto");
+    }, { once: true });
     foto.src = `https://${producto.foto}`;
     marco.append(foto);
     return marco;

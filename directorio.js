@@ -177,12 +177,21 @@ async function cargarDirectorio() {
     function prepararIndice() {
         comercios.forEach(comercio => {
             comercio.ofertas = ofertasDelComercio(comercio);
+            // Si el banco no publica imagen, el descuento usa la de ese local, y si no el dibujo de su rubro
+            comercio.ofertas.forEach(oferta => {
+                if (oferta.comercios) return;
+                oferta.tipoLocal ||= comercio.tipo;
+                oferta.foto ||= comercio.foto || fotoFacebook(comercio);
+            });
             const categorias = Object.values(CATEGORIAS)
                 .filter(categoria => categoria.tipos.includes(comercio.tipo))
                 .map(categoria => categoria.nombre);
             indice.set(comercio, {
                 nombre: ` ${simplificar(comercio.nombre)} `,
                 texto: ` ${simplificar([
+                    // "Cibo. Empanadas. 20% Off...": lo que vende, según el descuento de ese mismo local
+                    ...comercio.ofertas.filter(oferta => !oferta.comercios)
+                        .map(oferta => (oferta.detalle || "").split(". ")[0].slice(0, 60)),
                     comercio.nombre, comercio.tipo, comercio.direccion, comercio.barrio,
                     comercio.localidad,
                     comercio.departamento, comercio.telefono, ...categorias
@@ -425,9 +434,20 @@ async function cargarDirectorio() {
         }
     }
 
+    // Foto de perfil actual de su página. "sf" marca las páginas que no tienen.
+    function fotoFacebook(comercio) {
+        return comercio.fb && !comercio.sf ? `graph.facebook.com/${comercio.fb}/picture?type=large` : "";
+    }
+
     function crearTarjeta(comercio) {
         const tarjeta = document.createElement("article");
         tarjeta.className = "directorio-card";
+
+        // La imagen de su propia web, el logo de su cadena o el que publica un banco para ese mismo local
+        const rubro = Object.entries(CATEGORIAS).find(([, categoria]) => categoria.tipos.includes(comercio.tipo))?.[0];
+        const foto = comercio.foto || logoCadena(comercio.nombre, rubro) ||
+            comercio.ofertas.find(oferta => oferta.foto && !oferta.comercios)?.foto || fotoFacebook(comercio);
+        tarjeta.appendChild(crearFoto({ foto }, "directorio-foto", iconoRubro(comercio.nombre, rubro, comercio.tipo)));
 
         const nombre = document.createElement("h3");
         nombre.textContent = comercio.nombre;
@@ -450,6 +470,7 @@ async function cargarDirectorio() {
         agregarTexto(tarjeta, localidad || "Localidad/departamento no informado");
 
         if (comercio.horario) agregarTexto(tarjeta, comercio.horario, "", "reloj");
+        if (comercio.dc) agregarTexto(tarjeta, "Dato sin confirmar: consultá si está abierto antes de ir.", "directorio-aviso");
 
         const coordenadas = obtenerCoordenadas(comercio);
         if (ubicacionUsuario && coordenadas) {
@@ -492,6 +513,9 @@ async function cargarDirectorio() {
 
         agregarEnlace(botones, comercio.web, "Sitio web", "mundo");
         agregarEnlace(botones, comercio.instagram, "Instagram", "camara");
+        if (comercio.fb && !/facebook/i.test(comercio.web || "")) {
+            agregarEnlace(botones, `https://www.facebook.com/${comercio.fb}`, "Facebook", "facebook");
+        }
 
         const mapa = document.createElement("a");
         mapa.href = coordenadas
