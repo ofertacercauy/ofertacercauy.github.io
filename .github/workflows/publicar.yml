@@ -1,10 +1,15 @@
-# Todos los días a las 9:07 de Uruguay lee las ofertas, las guarda y publica la página.
+# Todos los días lee las ofertas, las guarda y publica la página.
+# GitHub atrasa estas corridas varias horas o las saltea: por eso hay cuatro horarios (1:23, 5:41, 9:07 y 13:11
+# de Uruguay). La primera que llega lee las ofertas; las demás ven que ya son de hoy y no las leen otra vez.
 # También publica cada vez que se sube un cambio, sin volver a leer las ofertas.
 name: Actualizar y publicar
 
 on:
   schedule:
+    - cron: "23 4 * * *"
+    - cron: "41 8 * * *"
     - cron: "7 12 * * *"
+    - cron: "11 16 * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -30,16 +35,29 @@ jobs:
       url: https://ofertacercauy.github.io/
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      # Cuántas tiendas ya se leyeron hoy. A mano (Run workflow) se lee siempre.
+      - name: Ver si hace falta leer
+        id: ver
+        run: |
+          hoy=$(head -c 6000 datos/rebajas.js | grep -o "\"$(date +%F)T" | wc -l)
+          echo "Tiendas leídas hoy: $hoy"
+          leer=si
+          if [ "$GITHUB_EVENT_NAME" = push ]; then leer=no; fi
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$hoy" -ge 60 ]; then leer=no; fi
+          echo "leer=$leer" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v7
-        if: github.event_name != 'push'
+        if: steps.ver.outputs.leer == 'si'
         with:
           python-version: "3.15"
 
       # El programa termina con 1 si falló alguna tienda: no es grave, conserva lo anterior.
       # Se corta solo si no llegó al final o si no respondió ninguna.
       - name: Leer las ofertas
-        if: github.event_name != 'push'
+        if: steps.ver.outputs.leer == 'si'
         run: |
           python -u actualizar_ofertas.py 2>&1 | tee salida.txt || true
           cat salida.txt >> "$GITHUB_STEP_SUMMARY"
@@ -47,7 +65,7 @@ jobs:
           grep -q "✓" salida.txt
 
       - name: Guardar las ofertas
-        if: github.event_name != 'push'
+        if: steps.ver.outputs.leer == 'si'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
