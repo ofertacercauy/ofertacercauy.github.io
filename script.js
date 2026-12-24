@@ -548,6 +548,21 @@ const ICONO_COMIDA = [
     [/pastas\b/, "pasta"]
 ];
 
+// Fondo del dibujo según el rubro, para reconocerlo de un vistazo cuando no hay logo
+const COLOR_DIBUJO = Object.fromEntries(Object.entries({
+    "#c2410c": "pizza hamburguesa parrilla cubiertos pasta queso llama",
+    "#b91c1c": "carne surtidor",
+    "#92590b": "pan taza cerveza ladrillos",
+    "#be185d": "helado tijera labial brillo flor anillo",
+    "#15803d": "manzana hoja carro huella",
+    "#0f766e": "pastilla cruz gota lavarropas pescado lentes",
+    "#1d4ed8": "celular computadora enchufe impresora camara avion sobre",
+    "#334e68": "llave rueda moto auto banco billete bici",
+    "#6d28d9": "remera zapato juguete regalo pelota libro",
+    "#a16207": "sillon cama rodillo caja casa",
+    "#0e7490": "tienda bolsa mapa"
+}).flatMap(([color, dibujos]) => dibujos.split(" ").map(dibujo => [dibujo, color])));
+
 function iconoRubro(nombre, categoria, tipo) {
     const simple = sinTildes(nombre);
     const comida = categoria === "restaurante" && ICONO_COMIDA.find(([regla]) => regla.test(simple));
@@ -598,6 +613,7 @@ function crearFoto(producto, clase = "rebaja-foto", dibujo = ICONO_SECCION[produ
         marco.replaceChildren(crearIcono(dibujo || "etiqueta"));
     };
     marco.setAttribute("aria-hidden", "true");
+    marco.style.setProperty("--rubro", COLOR_DIBUJO[dibujo] || "#0c7a38");
     icono(); // se ve hasta que llega la foto
     if (!producto.foto) return marco;
     const foto = document.createElement("img");
