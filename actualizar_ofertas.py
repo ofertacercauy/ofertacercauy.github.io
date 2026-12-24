@@ -1134,6 +1134,18 @@ def guardar_historial(productos):
     temporal.replace(HISTORIAL)
 
 
+def reintentar(resultados, lectores, intentar, espera=90):
+    """Las que fallaron se leen otra vez, después de una pausa y de a pocas: casi siempre es algo pasajero."""
+    fallaron = [n for n, _, error in resultados if error and not re.search(r"Error 40[34]", error)]  # 403 y 404 son una respuesta: no se insiste
+    if not fallaron:
+        return resultados
+    print(f"Se reintentan {len(fallaron)}: {', '.join(fallaron)}", flush=True)
+    time.sleep(espera)
+    with ThreadPoolExecutor(4) as grupo:
+        nuevos = {r[0]: r for r in grupo.map(intentar, [(n, lectores[n]) for n in fallaron])}
+    return [nuevos.get(r[0], r) for r in resultados]
+
+
 def main():
     ctx = Contexto()
     previas, previas_rebajas = leer_js(SALIDA), leer_js(REBAJAS)
@@ -1155,6 +1167,7 @@ def main():
     limite = (HOY + timedelta(days=DIAS_ANTICIPO)).isoformat()
     with ThreadPoolExecutor(10) as grupo:  # cada tienda es un servidor distinto
         resultados = list(grupo.map(intentar, [*bancos.items(), *tiendas.items()]))
+    resultados = reintentar(resultados, {**bancos, **tiendas}, intentar)
 
     ofertas, productos, fechas_bancos, fechas_tiendas, fallas = [], [], {}, {}, 0
     for nombre, nuevas, error in resultados:
