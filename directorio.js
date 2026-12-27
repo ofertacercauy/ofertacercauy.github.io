@@ -136,6 +136,19 @@ async function cargarDirectorio() {
         porPrimeraPalabra.get(clave).push({ oferta, nombre: ` ${nombre} ` });
     });
 
+    // «El Botero» y «Botero», o «Farmacia Machado» y «Machado»: el mismo nombre sin el rubro ni el artículo
+    const GENERICAS = new Set(("restaurante restaurant resto restobar bar cafe cafeteria coffee pizzeria parrilla parrillada " +
+        "chiviteria chiveteria heladeria helados gelateria panaderia confiteria farmacia ferreteria pintureria optica libreria " +
+        "tienda hotel the el la los las").split(" "));
+    const nucleo = valor => simplificar(valor).split(" ").filter(p => !GENERICAS.has(p)).join("");
+    const porNucleo = new Map();
+    ofertasVigentes().filter(oferta => !oferta.comercios && (oferta.puntos || oferta.localidad)).forEach(oferta => {
+        const clave = nucleo(oferta.titulo);
+        if (clave.length < 4) return;
+        if (!porNucleo.has(clave)) porNucleo.set(clave, []);
+        porNucleo.get(clave).push(oferta);
+    });
+
     function ofertasDelComercio(comercio) {
         const nombre = ` ${simplificar(comercio.nombre)} `;
         const marca = ` ${simplificar(leerTag(comercio, ["brand"]))} `;
@@ -168,7 +181,22 @@ async function cargarDirectorio() {
             })
             .map(({ oferta }) => oferta);
 
-        return [...reglas, ...locales];
+        // Con el nombre parecido se pide más: mismo rubro, y el mismo punto o la misma localidad.
+        // En Montevideo hay nombres repetidos: también el mismo número de puerta, salvo las cadenas (Grido)
+        const candidatas = porNucleo.get(nucleo(comercio.nombre)) || [];
+        const puerta = String(comercio.direccion || "").match(/\b\d{3,5}\b/)?.[0];
+        const mismaPuerta = oferta => candidatas.length > 4 || comercio.localidad !== "Montevideo" ||
+            Boolean(puerta && new RegExp(`\\b${puerta}\\b`).test(oferta.detalle || ""));
+        const parecidos = candidatas.filter(oferta =>
+            !locales.includes(oferta) &&
+            (comercio.tipo === "Comercio" || CATEGORIAS[oferta.categoria]?.tipos.includes(comercio.tipo) ||
+                oferta.categoria === "restaurante" && comercio.tipo === "Panadería") &&
+            (oferta.puntos
+                ? coordenadas && oferta.puntos.some(([lat, lon]) => distanciaKm(coordenadas, { lat, lon }) <= 0.3)
+                : oferta.departamentos?.includes(comercio.departamento) && comercio.localidad && mismaPuerta(oferta) &&
+                    oferta.localidad.split(",").some(l => simplificar(l) === simplificar(comercio.localidad))));
+
+        return [...reglas, ...locales, ...parecidos];
     }
 
     // Solo las de las tarjetas que eligió la persona
@@ -480,10 +508,14 @@ async function cargarDirectorio() {
 
         // Primero los descuentos con las tarjetas de la persona
         const activas = ofertasActivas(comercio).sort((a, b) => esMia(b) - esMia(a));
-        activas.slice(0, 3).forEach(oferta => agregarTexto(tarjeta,
-            `${esMia(oferta) ? "Tu tarjeta: " : ""}${oferta.beneficio} con ${oferta.banco || "BROU"} · ${textoDias(oferta)}`,
-            esMia(oferta) ? "directorio-oferta es-mia" : "directorio-oferta", "etiqueta"));
-        if (activas.length > 3) agregarTexto(tarjeta, `y ${activas.length - 3} ofertas más`);
+        // Una cadena puede tener la misma oferta anotada en cada local: se dice una vez
+        const textos = new Map();
+        activas.forEach(oferta => {
+            const texto = `${esMia(oferta) ? "Tu tarjeta: " : ""}${oferta.beneficio} con ${oferta.banco || "BROU"} · ${textoDias(oferta)}`;
+            if (!textos.has(texto)) textos.set(texto, esMia(oferta) ? "directorio-oferta es-mia" : "directorio-oferta");
+        });
+        [...textos].slice(0, 3).forEach(([texto, clase]) => agregarTexto(tarjeta, texto, clase, "etiqueta"));
+        if (textos.size > 3) agregarTexto(tarjeta, `y ${textos.size - 3} ${textos.size === 4 ? "oferta" : "ofertas"} más`);
 
         const botones = document.createElement("div");
         botones.className = "directorio-botones";

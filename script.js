@@ -693,7 +693,10 @@ function mostrarRebajas(consulta) {
         (!tienda || producto.tienda === tienda) &&
         (!elegida || producto.seccion === elegida) &&
         directorio.coincide(`${producto.nombre} ${producto.seccion} ${producto.tienda}`, consulta));
-    const lista = buscar(tiendas).sort((a, b) => orden === "precio" ? enPesos(a) - enPesos(b) : b.descuento - a.descuento);
+    // "cambio" trae el día del último cambio de precio y lo que costaba hasta entonces
+    const baja = p => p.cambio ? 1 - p.precio / p.cambio[1] : 0;
+    const lista = buscar(tiendas).filter(p => orden !== "bajaron" || baja(p) > 0).sort((a, b) =>
+        orden === "precio" ? enPesos(a) - enPesos(b) : orden === "bajaron" ? baja(b) - baja(a) : b.descuento - a.descuento);
 
     if (orden === "rebaja" && !tienda && !consulta) {
         // Portada variada: la mayor rebaja de cada cadena, después la segunda de cada una...
@@ -705,12 +708,13 @@ function mostrarRebajas(consulta) {
     // Si se buscó algo y cerca no hay, se ofrece lo que hay en el resto del país
     const lejos = consulta && !lista.length && radio && hayUbicacion
         ? buscar(Object.keys(fechas).filter(deLaCategoria)).length : 0;
-    seccion.hidden = !lejos && (!tiendas.length || (!lista.length && !elegida && !tienda));
+    seccion.hidden = !lejos && (!tiendas.length || (!lista.length && !elegida && !tienda && orden !== "bajaron"));
     if (seccion.hidden) return;
 
     const precio = (numero, moneda) => (moneda || "$") + " " + numero.toLocaleString("es-UY", {
         minimumFractionDigits: Number.isInteger(numero) ? 0 : 2, maximumFractionDigits: 2
     });
+    const diaMes = fecha => `${fecha.slice(8)}/${fecha.slice(5, 7)}`;
     const cerca = nombre => {
         const km = distancias.get(nombre);
         return km !== null && km < 100 ? ` · a ${textoKm(km)}` : "";
@@ -721,7 +725,8 @@ function mostrarRebajas(consulta) {
         `${lista.length.toLocaleString("es-UY")} productos. Precios de las tiendas online, ` +
         `leídos el ${textoMomento(masVieja)}. En el local pueden variar.`;
     document.getElementById("rebajas-notas").textContent =
-        "Tocá un producto para verlo en la web de la tienda. Las fotos son de cada tienda." +
+        "Tocá un producto para verlo en la web de la tienda. Las fotos son de cada tienda. " +
+        "Revisamos los precios todos los días desde el 22/12/2026: si uno cambió en las últimas dos semanas, decimos cuánto costaba." +
         (tiendas.includes("Ta-Ta") ? " Los de Ta-Ta son los de la zona de Maldonado." : "") +
         (tiendas.some(t => ["ropa", "tecnologia", "hogar"].includes(RUBRO_TIENDA[t]))
             ? " En ropa, tecnología y hogar son las promos de la tienda online: preguntá si también valen en el local." : "") +
@@ -746,6 +751,9 @@ function mostrarRebajas(consulta) {
                 titulo,
                 crearElemento("s", "", producto.antes ? precio(producto.antes, producto.moneda) : ""),
                 precios,
+                ...(producto.cambio ? [crearElemento("p", `rebaja-cambio ${baja(producto) > 0 ? "baja" : "sube"}`,
+                    `${baja(producto) > 0 ? "▼ Bajó" : "▲ Subió"} el ${diaMes(producto.cambio[0])}: estaba ${precio(producto.cambio[1], producto.moneda)}` +
+                    (producto.minimo ? `. El más bajo desde el ${diaMes(producto.minimo)}` : ""))] : []),
                 crearElemento("p", "rebaja-tienda",
                     [producto.tienda, producto.nota,
                         producto.hasta && `hasta el ${producto.hasta.slice(8)}/${producto.hasta.slice(5, 7)}`].filter(Boolean).join(" · ") + cerca(producto.tienda)),

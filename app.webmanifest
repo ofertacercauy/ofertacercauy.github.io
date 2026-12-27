@@ -3,6 +3,7 @@
   "short_name": "OfertaCerca",
   "description": "Precios rebajados y descuentos de comercios cerca tuyo en Uruguay.",
   "lang": "es-UY",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -10,8 +11,8 @@
   "theme_color": "#168344",
   "categories": ["shopping"],
   "icons": [
-    { "src": "iconos/icono-192.png?v=20261227e", "sizes": "192x192", "type": "image/png" },
-    { "src": "iconos/icono-512.png?v=20261227e", "sizes": "512x512", "type": "image/png" },
-    { "src": "iconos/icono-512-recorte.png?v=20261227e", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "iconos/icono-192.png?v=20261227f", "sizes": "192x192", "type": "image/png" },
+    { "src": "iconos/icono-512.png?v=20261227f", "sizes": "512x512", "type": "image/png" },
+    { "src": "iconos/icono-512-recorte.png?v=20261227f", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

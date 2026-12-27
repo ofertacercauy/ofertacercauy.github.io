@@ -1,9 +1,9 @@
 // Guarda la app en el teléfono para que abra sin conexión.
 // Al cambiar archivos, subir VERSION junto con el ?v= de index.html.
-const VERSION = "20261227e";
+const VERSION = "20261227f";
 const CACHE = "ofertacerca-" + VERSION;
 const ARCHIVOS = [
-    "./", "app.webmanifest", "iconos/icono-192.png?v=" + VERSION,
+    "./", "privacidad.html", "app.webmanifest", "iconos/icono-192.png?v=" + VERSION,
     "datos/ofertas_auto.js", "datos/rebajas.js",
     ...["iconos/logo.svg", "style.css", "directorio.css", "tienda.css", "datos/ofertas.js", "script.js",
         "datos/comercios_ampliado.js", "directorio.js", "app.js"].map(archivo => archivo + "?v=" + VERSION)
@@ -23,7 +23,7 @@ self.addEventListener("fetch", evento => {
     if (request.method !== "GET" || url.origin !== location.origin) return;
     // La página y los precios: siempre lo último; sin conexión, lo guardado
     if (request.mode === "navigate" || /datos\/(ofertas_auto|rebajas)\.js$/.test(url.pathname)) {
-        const clave = request.mode === "navigate" ? "./" : request;
+        const clave = request.mode === "navigate" && !url.pathname.endsWith("privacidad.html") ? "./" : request;
         evento.respondWith(fetch(request, request.mode === "navigate" ? undefined : { cache: "no-cache" }).then(respuesta => {
             if (respuesta.ok) {
                 const copia = respuesta.clone();

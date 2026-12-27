@@ -10,7 +10,9 @@
 import gzip, hashlib, html, json, re, sys, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
+from difflib import get_close_matches
 from pathlib import Path
+from xml.etree import ElementTree
 
 from asignar_departamentos import DEPARTMENTS, Index, load_boundaries, norm
 from lector_pdf import paginas as paginas_pdf
@@ -103,6 +105,8 @@ def foto_en(bloque, parte="", base=""):
 def oferta(ident, banco, categoria, titulo, ben, detalle, fuente, **extra):
     if re.match(r"(ferreteria|pintureria|barraca)\b", norm(titulo)):
         categoria = "ferreteria"  # algunos bancos las ponen en Hogar o en cualquier rubro
+    elif re.match(r"farmacia\b", norm(titulo)):
+        categoria = "farmacia"
     datos = {
         "id": ident, "banco": banco, "categoria": categoria, "titulo": titulo.strip(),
         "beneficio": ben[0], "descuento": ben[1], "detalle": detalle, "dias": None,
@@ -414,10 +418,21 @@ def leer_passcard(ctx):
         if ben:
             ofertas.append(oferta(
                 f"passcard-{norm(nombre)}", "PassCard", categoria, f"{nombre.capitalize()} de todo el país", ben,
-                "El porcentaje cambia según tu tarjeta PassCard", PASSCARD,
+                "El porcentaje cambia según tu tarjeta PassCard" if "Hasta" in ben[0] else "Con todas las tarjetas PassCard", PASSCARD,
                 dias=[SEMANA.index(norm(dia).rstrip("s") if dia == "SÁBADOS" else norm(dia))],
                 condiciones="PassCard aclara que vale en sucursales adheridas y que hay topes. Se ve en el estado de cuenta.",
                 tope="$400 por cierre", comercios={"tipos": rubros}))
+    # Pasajes y telepeaje valen en todo el país, sin un local para ubicar
+    for ident, titulo, dia, patron, categoria in (
+        ("pasajes", "Pasajes de ómnibus", 4, r"Los JUEVES viajás con descuento en TODAS las empresas de transporte\.(.{0,200}?)\| Entretenimiento", "turismo"),
+        ("telepeaje", "Telepeaje", 0, r"Los DOMINGOS viajás con (50%) OFF en el telepeaje", "automotor"),
+    ):
+        m = re.search(patron, cuerpo)
+        ben = m and beneficio(m[1])
+        if ben:
+            ofertas.append(oferta(f"passcard-{ident}", "PassCard", categoria, titulo, ben,
+                                  "El porcentaje cambia según tu tarjeta PassCard" if "Hasta" in ben[0] else "Con todas las tarjetas PassCard",
+                                  PASSCARD, dias=[dia], condiciones="Tiene tope: miralo en la página de PassCard. Se ve en el estado de cuenta."))
     # Gastronomía: el día figura en la portada y el porcentaje en la página de promociones
     m = re.search(r"\| Restaurantes \|(.{0,260}?)\| Pasajes", cuerpo)
     ben = m and beneficio(m[1])
@@ -430,26 +445,233 @@ def leer_passcard(ctx):
     return ofertas
 
 
-# ---------- Itaú: descuentos que San Roque publica en su tienda ----------
-
 SANROQUE = "https://www.sanroque.com.uy"
 
 
+# ---------- Itaú: campaña de verano, moda y beneficios generales ----------
+
+ITAU = "https://www.itau.com.uy/inst/"
+ITAU_PB = "Personal Bank, Infinite y Black"
+ITAU_SOLO = "Itaú, solo Personal Bank, Infinite o Black"
+ITAU_LUGARES = {"montevideo": ("Montevideo", ""), "rocha": ("Rocha", ""), "colonia": ("Colonia", ""),
+                "paysandu": ("Paysandú", ""), "salto": ("Salto", ""), "mercedes": ("Soriano", "Mercedes"),
+                "la-paloma": ("Rocha", "La Paloma"), "la-pedrera": ("Rocha", "La Pedrera"),
+                "cabo-polonio": ("Rocha", "Cabo Polonio"), "punta-del-diablo": ("Rocha", "Punta del Diablo"),
+                "punta-del-este": ("Maldonado", "Punta del Este"), "la-barra": ("Maldonado", "La Barra"),
+                "manantiales": ("Maldonado", "Manantiales"), "jose-ignacio": ("Maldonado", "José Ignacio"),
+                "punta-ballena": ("Maldonado", "Punta Ballena"), "piriapolis": ("Maldonado", "Piriápolis")}
+
+
+def simple(t):
+    """Igual que en la página: solo letras y números, sin tildes."""
+    return re.sub(r"[^a-z0-9]+", " ", norm(t)).strip()
+
+
+def vence_itau(t):
+    """La última fecha de «al 31/12/26», «hasta el 31 de diciembre 2026» o «al 28 de febrero de 2027»."""
+    fechas = []
+    for m in re.finditer(r"(?i)(?:\b|(?<=\d))(?:al|hasta el)\s+(\d{1,2})(?:\s*/\s*0*(\d{1,2})(?:\s*/\s*(\d{4}|\d{2}))?|\s+de\s+([a-z]+)(?:\s+(?:de |del )?(\d{4}))?)", t):
+        mes, anio = int(m[2]) if m[2] else MESES.get(norm(m[4])), m[3] or m[5]
+        try:
+            fecha = date(int(anio) + (2000 if len(anio) == 2 else 0) if anio else HOY.year, mes or 0, int(m[1]))
+        except ValueError:
+            continue
+        if not anio and fecha > HOY + timedelta(days=180):  # sin año: en enero, "al 29/12" ya pasó
+            fecha = fecha.replace(year=fecha.year - 1)
+        fechas.append(fecha.isoformat())
+    return max(fechas, default=None)
+
+
+def itau_verano(ctx, pagina, u25):
+    """Los locales vienen dentro de la página como datos, con dirección y ubicación."""
+    fuente = f"{ITAU}verano/{pagina}.html"
+    codigo = bajar(fuente)
+    if '"type":"partner"' not in codigo:
+        codigo = codigo.replace('\\"', '"').replace("\\\\", "\\")
+    visible = texto(codigo)
+    # Si el banco cambia los porcentajes o no dice hasta cuándo vale, no se publica nada
+    zona = {"maldonado": "Maldonado", "rocha": "Rocha"}.get(pagina, "Montevideo y otros departamentos")
+    vigencia = re.search(rf"Vigencia de la campaña en {zona}:[^\"]*", codigo)
+    hasta = vigencia and vence_itau(vigencia[0])
+    if not hasta or not all(f"{p}% menos" in visible for p in (25, 20, 15)):
+        return []
+    volar = "con débito Volar y todas las de crédito" if "tarjetas de débito Volar y todas las tarjetas de crédito Itaú" in visible \
+        else "con todas las de crédito"
+    ofertas, leidos = [], set()
+    for m in re.finditer(r'\{"id":"([\w-]+)","uid":[^,]*,"url":[^,]*,"type":"partner"', codigo):
+        if m[1] in leidos:
+            continue
+        leidos.add(m[1])
+        d = json.JSONDecoder().raw_decode(codigo, m.start())[0]["data"]
+        nombre = re.sub(r"(?i) (mvd|librer[ií]a)$", "", d["name"].strip())
+        rubro = (d.get("category") or {}).get("uid") or ""
+        lugares = [ITAU_LUGARES[x] for l in d["locations"] if (x := l["location"].get("uid")) in ITAU_LUGARES]
+        deptos = sorted({l[0] for l in lugares})
+        if pagina in ("maldonado", "montevideo"):
+            deptos = [pagina.capitalize()]
+        localidades = [l[1] for l in lugares if l[1] and l[0] in deptos]
+        aviso = d.get("disclaimer") or ""
+        if "exclusivos" in rubro or "personal-bank" in rubro or d.get("only_personal_bank"):
+            ben, detalle = ("25%", 25), f"Solo con tarjetas {ITAU_PB}"
+            if d.get("only_personal_bank") and "exclusivos" not in rubro:
+                detalle = "Solo con tarjeta de crédito Personal Bank"
+        elif rubro == "heladerias":
+            if "2x1" not in visible:
+                continue
+            ben, detalle = ("2x1", 50), "En helados, con débito Volar y tarjetas de crédito"
+        elif "nicamente" in aviso and "15%" in aviso:
+            ben, detalle, aviso = ("15%", 15), "Con cualquier tarjeta de crédito", ""
+        else:
+            ben, detalle = ("Hasta 25%", 25), f"15% {volar}; 20% con Platinum; 25% con {ITAU_PB}"
+        if pagina == "montevideo" and get_close_matches(simple(nombre), u25, 1, 0.75) and "Volar" not in detalle:
+            detalle += "; 15% con débito Volar"
+        puntos = []
+        for b in d.get("branches") or []:
+            c = b.get("coord") or {}
+            if c.get("latitude") and c.get("longitude"):
+                p = [round(c["latitude"], 5), round(c["longitude"], 5)]
+                if ctx.departamento(*p) in deptos:  # alguna ubicación viene mal cargada
+                    puntos.append(p)
+        categoria = "servicios" if rubro == "librerias" else "restaurante"
+        ofertas.append(oferta(
+            f"itau-verano-{pagina}-{m[1]}", "Itaú", categoria, nombre, ben, detalle, fuente, hasta=hasta,
+            pago="Itaú, solo crédito Personal Bank" if "crédito Personal" in detalle else ITAU_SOLO if detalle.startswith("Solo") else "",
+            departamentos=deptos, localidad=", ".join(dict.fromkeys(localidades)), puntos=puntos,
+            condiciones=" ".join(filter(None, [aviso, "Todos los días. El descuento se hace al pagar."])),
+            foto=foto((d.get("image") or {}).get("url"), "https://www.itau.com.uy")))
+    return ofertas
+
+
+def itau_moda(directorio):
+    """25% los martes (Personal Bank) y 15% todos los días. Se toma solo lo que el banco muestra."""
+    pagina, general = bajar(ITAU + "modapersonalbank.html"), bajar(ITAU + "moda.html")
+    guion = re.search(r'src="(/inst/includes/moda-15-cdn/js\.\w+\.js)"', general)
+    hasta = vence_itau(texto(pagina))
+    if not guion or not hasta or "Todos los martes" not in texto(pagina) or "15% menos" not in texto(pagina):
+        return []
+    marcas = {}  # nombre simple -> [nombre, logo, porcentajes, puntos]
+    for bloque in re.split(r'(?=<[^>]*\bid="(?:25|15)-)', pagina)[1:]:
+        m = re.match(r'<[^>]*\bid="(25|15)-[^"]*" title="([^"]*)"', bloque)
+        if m:
+            nombre = html.unescape(m[2]).strip()
+            marca = marcas.setdefault(simple(nombre).replace(" ", ""), [nombre, foto_en(bloque), set(), []])
+            marca[2].add(int(m[1]))
+    # La lista general trae locales viejos que la página no muestra: solo valen los de "debito" de Montevideo
+    credito = set()
+    for fila in re.split(r"(?=\{id:\d+,titulo:)", bajar("https://www.itau.com.uy" + guion[1]))[1:]:
+        m = re.match(r'\{id:\d+,titulo:"([^"]*)"', fila)
+        if m and re.search(r'departamento:"Montevideo",categoria:"Moda"', fila) and re.search(r"descuento:\{credito:\w+,debito:15\}", fila):
+            clave = simple(m[1]).replace(" ", "")
+            credito.add(clave)
+            c = re.search(r"coordenadas:\[(-3[\d.]+),(-5[\d.]+)\]", fila)
+            # Dos ópticas figuran en el mismo punto: el de Óptica Florida está copiado de la otra
+            if c and clave in marcas and clave != "opticaflorida":
+                marcas[clave][3].append([round(float(c[1]), 5), round(float(c[2]), 5)])
+    tipos = {"Vestimenta", "Calzado", "Deportes", "Óptica"}
+    ofertas = []
+    for clave, (nombre, logo, pcts, puntos) in marcas.items():
+        partes = []
+        if 15 in pcts:
+            partes.append("15% todos los días " + ("con todas las tarjetas de crédito" if clave in credito else "con Personal Bank"))
+        if 25 in pcts:
+            partes.append(f"25% los martes con {ITAU_PB}")
+        ben = (f"{min(pcts)}%", min(pcts))  # si tiene los dos, se anuncia el que vale todos los días
+        # Si la marca está en el directorio, el descuento se une a esos locales
+        buscado = simple(nombre) + " "
+        propios = {c["tipo"] for c in directorio if c["tipo"] in tipos and (simple(c["nombre"]) + " ").startswith(buscado)}
+        regla = {"tipos": sorted(propios), "nombres": [buscado]} if propios and clave != "magnolia" else None
+        ofertas.append(oferta(
+            f"itau-moda-{clave}", "Itaú", "servicios" if "optica" in clave else "ropa", nombre, ben, "; ".join(partes),
+            ITAU + ("moda.html" if clave in credito else "modapersonalbank.html"), hasta=hasta, foto=logo,
+            pago="Tarjetas de crédito Itaú" if clave in credito else ITAU_SOLO,
+            comercios=regla, puntos=None if regla else puntos,
+            condiciones="Vale en locales adheridos: confirmá antes de pagar.",
+            departamentos=["Montevideo"] if puntos and not regla else None))
+        if 15 not in pcts:
+            ofertas[-1]["dias"] = [2]
+    return ofertas
+
+
+def itau_farmacias(textos):
+    """San Roque y El Túnel: el banco los repite por tarjeta. Quedan dos: el de todos los días y el de los días fuertes."""
+    ofertas = []
+    for nombre, buscado, dias, dias_texto in (("San Roque", "san roque", [2, 4], "martes y jueves"),
+                                              ("El Túnel", "el tunel", [1, 3], "lunes y miércoles")):
+        propios = [t for t in textos if buscado in simple(t) and "protectores" not in t]
+        todo = " ".join(propios)
+        hasta = vence_itau(todo)
+        if not hasta or not re.search(r"15% (?:menos|de descuento) todos los días", todo):
+            continue
+        regla = {"tipos": ["Farmacia"], "nombres": [buscado + " "]}
+        comun = {"hasta": hasta, "comercios": regla, "condiciones": "En los locales de la cadena y en su web: si la farmacia solo se llama igual, no vale. Se suma a sus otras ofertas."}
+        ident = "itau-" + buscado.replace(" ", "-")
+        ofertas.append(oferta(ident, "Itaú", "farmacia", nombre, ("15%", 15),
+                              "Todos los días con tarjetas de crédito Itaú", ITAU + "beneficios.html", **comun))
+        if simple(dias_texto) in simple(todo) and "25%" in todo and "20%" in todo:
+            ofertas.append(oferta(ident + "-dias", "Itaú", "farmacia", nombre, ("Hasta 25%", 25),
+                                  f"Los {dias_texto}: 25% con {ITAU_PB}; 20% con Platinum",
+                                  ITAU + "beneficios.html", dias=dias, pago="Itaú Platinum, Personal Bank, Infinite o Black", **comun))
+    return ofertas
+
+
 def leer_itau(ctx):
-    avisos = {html.unescape(x) for x in re.findall(r"title='([^']*Itaú[^']*%[^']*)'", bajar(f"{SANROQUE}/perfumeria"))}
-    por_dia = {}
-    for aviso in avisos:
-        ben = beneficio(aviso)
-        dias, raro = leer_dias(re.sub(r"\d+\s*%|Itaú", "", aviso))
-        if ben and not raro:
-            por_dia.setdefault(tuple(dias) if dias else None, set()).add(ben[1])
-    return [oferta(
-        "itau-san-roque-" + ("-".join(map(str, dias)) if dias else "todos"), "Itaú", "farmacia", "San Roque",
-        (f"Hasta {max(pcts)}%" if len(pcts) > 1 else f"{max(pcts)}%", max(pcts)),
-        " o ".join(f"{p}%" for p in sorted(pcts, reverse=True)) + " según tu tarjeta Itaú",
-        SANROQUE, dias=list(dias or []),
-        condiciones="Publicado en la tienda online de San Roque. Confirmá si vale para tu tarjeta y en el local.")
-        for dias, pcts in por_dia.items()]
+    directorio = leer_js(DATOS / "comercios_ampliado.js").get("comercios", [])
+    dato = lambda e, k: texto(e.findtext(k) or "") if e is not None else ""
+    items = {}
+    for i in ElementTree.fromstring(bajar(ITAU + "aci/inst_camp.xml", codigo=None)).iter("item"):
+        f = i.find("final_item")
+        items.setdefault(i.get("id"), (dato(i, "titulo"), dato(i, "descripcion"), dato(f, "bases"), i, f))
+
+    # "Beneficios U25": 15% con débito Volar en una lista de locales
+    grupo = next((b for t, _, b, *_ in items.values() if "U25" in t), "")
+    m = re.search(r"Personal Bank en: (.*?) El descuento", grupo)
+    u25 = {simple(n): n.strip() for n in m[1].split(",")} if m else {}
+    vence_u25 = vence_itau(grupo)
+
+    ofertas = []
+    for pagina in ("maldonado", "montevideo", "rocha", "otros-departamentos"):
+        try:
+            ofertas += itau_verano(ctx, pagina, u25)
+        except urllib.error.HTTPError as error:
+            if error.code != 404:  # 404: terminó la temporada y sacaron la página
+                raise
+    con_verano = {simple(o["titulo"]) for o in ofertas}
+    if vence_u25:
+        ofertas += [oferta(f"itau-u25-{n.replace(' ', '-')}", "Itaú", "restaurante", nombre, ("15%", 15),
+                           "Con tarjeta de débito Volar", ITAU + "beneficios.html", hasta=vence_u25, pago="Débito Itaú Volar", departamentos=["Montevideo"])
+                    for n, nombre in u25.items() if not get_close_matches(n, con_verano, 1, 0.75)]
+    ofertas += itau_moda(directorio)
+    ofertas += itau_farmacias([f"{d}. {b}" for _, d, b, *_ in items.values()])
+
+    cadenas = {"magma": ["Vestimenta"], "mosca": ["Papelería", "Librería"], "espacio aroma": ["Muebles y hogar"], "cantegrill joyas": ["Joyería"]}
+    for ident, (titulo, descripcion, bases, item, final) in items.items():
+        nombre = re.search(r"(?: en | menos )(?!productos)([A-ZÁÉÍÓÚ].*)$", titulo)
+        ben = beneficio(titulo)
+        # Los de abajo ya se leyeron de otra página, o no son un descuento en un comercio
+        if not nombre or not ben or re.search(r"(?i)san roque|t[uú]nel|iphone|moda|go to work|protectores", titulo):
+            continue
+        nombre = re.sub(r"(?i)^helader[ií]a |^con mastercard |\s+(?:con personal bank|en productos seleccionados|- salto)$", "", nombre[1]).strip()
+        if any(simple(nombre).split()[-1] in v.split() for v in con_verano) and ben[0] == "2x1":
+            continue
+        puntos = [[round(float(x.findtext("latitud")), 5), round(float(x.findtext("longitud")), 5)]
+                  for x in item.iter("mapa_comercio") if re.match(r"-3\d\.", x.findtext("latitud") or "")
+                  and re.match(r"-5\d\.", x.findtext("longitud") or "")]
+        logo = (final.findtext("img_logo") if final is not None else "") or item.findtext("img_camp") or ""
+        tipos = cadenas.get(simple(nombre))
+        enlace = item.findtext("url") or ""
+        ofertas.append(oferta(
+            f"itau-{ident}", "Itaú",
+            {"Movie": "turismo", "Cabify": "automotor", "Bridgestone": "automotor", "Magma": "ropa", "PuntoColor": "ferreteria",
+             "Espacio Aroma": "hogar", "Grill Store": "hogar", "Dobarro & Pichel": "tecnologia"}.get(nombre, "servicios"),
+            nombre, ben, recortar(descripcion or titulo), enlace if enlace.startswith("https") else ITAU + "beneficios.html",
+            pago="Débito Itaú Volar" if nombre == "Movie" else "Débito Itaú Personal Bank" if "débito Personal Bank" in descripcion and "crédito" not in descripcion
+            else "" if re.search(r"(?i)todas las tarjetas|tarjetas de crédito(?: y tarjetas de débito Personal Bank)?(?: Itaú)?\.", descripcion) or "Personal" not in descripcion
+            else "Itaú Platinum, Personal Bank, Infinite o Black" if "Platinum" in descripcion else ITAU_SOLO,
+            hasta=vence_itau(f"{descripcion} {bases}"), condiciones=recortar(bases), puntos=puntos,
+            comercios={"tipos": tipos, "nombres": [simple(nombre) + " "]} if tipos else None,
+            departamentos=sorted({d for d in (ctx.departamento(*p) for p in puntos) if d}),
+            foto=foto(f"/inst/aci/images/{urllib.parse.quote(logo)}", "https://www.itau.com.uy") if logo else ""))
+    return ofertas
 
 
 # ---------- BROU: portal de beneficios y listas de comercios adheridos ----------
@@ -1111,7 +1333,29 @@ def guardar_js(ruta, variable, datos):
 
 
 HISTORIAL = DATOS / "historial_precios.json"
+LECTURA_BUENA = 500    # con tantos productos la página anda: si antes había muchos más, terminó una promoción
+DIAS_CAMBIO = 14       # cuánto tiempo se avisa que un precio cambió
 DIAS_HISTORIAL = 365   # un producto que no aparece hace más que esto se olvida
+
+
+def clave_historial(p):
+    return hashlib.blake2s(f"{p['tienda']}|{p['fuente']}|{p['nombre']}".encode(), digest_size=8).hexdigest()
+
+
+def anotar_cambios(productos, historial):
+    """Agrega a cada producto "cambio": [día del último cambio, precio anterior], y "minimo" si nunca lo vimos más barato."""
+    limite = (HOY - timedelta(days=DIAS_CAMBIO)).isoformat()
+    for p in productos:
+        p.pop("cambio", None), p.pop("minimo", None)
+        pasos = []  # solo cuando cambió el precio, no el "antes" que pone la tienda
+        for fecha, precio, _, *moneda in historial.get(clave_historial(p), [0])[1:]:
+            if (moneda[0] if moneda else None) == p.get("moneda") and (not pasos or pasos[-1][1] != precio):
+                pasos.append([fecha, precio])
+        # Un salto enorme suele ser otro tamaño del producto, no otro precio
+        if len(pasos) > 1 and pasos[-1][1] == p["precio"] and pasos[-1][0] >= limite and 0.3 < p["precio"] / (pasos[-2][1] or 1) < 3:
+            p["cambio"] = [pasos[-1][0], pasos[-2][1]]
+            if p["precio"] < min(x[1] for x in pasos[:-1]):
+                p["minimo"] = pasos[0][0]
 
 
 def guardar_historial(productos):
@@ -1119,7 +1363,7 @@ def guardar_historial(productos):
     historial = json.loads(HISTORIAL.read_text(encoding="utf-8")) if HISTORIAL.exists() else {}
     hoy = HOY.isoformat()
     for p in productos:
-        clave = hashlib.blake2s(f"{p['tienda']}|{p['fuente']}|{p['nombre']}".encode(), digest_size=8).hexdigest()
+        clave = clave_historial(p)
         filas = historial.setdefault(clave, [hoy])
         filas[0] = hoy
         dato = [p["precio"], p.get("antes"), *([p["moneda"]] if p.get("moneda") else [])]
@@ -1132,6 +1376,7 @@ def guardar_historial(productos):
     temporal = HISTORIAL.with_suffix(".tmp")
     temporal.write_text("{\n" + ",\n".join(renglones) + "\n}\n", encoding="utf-8")
     temporal.replace(HISTORIAL)
+    return historial
 
 
 def reintentar(resultados, lectores, intentar, espera=90):
@@ -1182,7 +1427,7 @@ def main():
                       and o.get("desde", "") <= limite]
         # Listas cortas o campañas: cuando terminan, no se conservan las viejas
         es_cupon = nombre in ("Burger King", "McDonald's", "Cifer", "Barraca Luissi", "Si Si", "Forum") or nombre in GENERICAS
-        if nuevas is not None and not es_cupon and (not nuevas or len(nuevas) < len(anteriores) * 0.4):
+        if nuevas is not None and not es_cupon and (not nuevas or len(nuevas) < min(len(anteriores) * 0.4, LECTURA_BUENA)):
             error = f"devolvió solo {len(nuevas)} (antes {len(anteriores)}); puede haber cambiado la página"
         fecha = ahora
         if error:
@@ -1198,14 +1443,14 @@ def main():
             (fechas_tiendas if es_tienda else fechas_bancos)[nombre] = fecha
     completar_fotos(ofertas)
     guardar_js(SALIDA, "OFERTAS_AUTO", {"fuentes": fechas_bancos, "ofertas": ofertas})
+    try:  # se anota solo lo leído hoy, no lo que se conserva de días anteriores
+        anotar_cambios(productos, guardar_historial([p for p in productos if fechas_tiendas.get(p["tienda"]) == ahora]))
+    except Exception as error:
+        print(f"  ⚠ Historial de precios: {type(error).__name__}: {error}")
     guardar_js(REBAJAS, "REBAJAS", {"fuentes": fechas_tiendas,
                                      "locales": previas_rebajas.get("locales", {}) | {t: p for t, p in LOCALES.items() if p or (t in GENERICAS and t not in previas_rebajas.get("locales", {}))},
                                      "rubros": RUBROS,
                                      "productos": productos})
-    try:  # solo lo leído hoy, no lo que se conserva de días anteriores
-        guardar_historial([p for p in productos if fechas_tiendas.get(p["tienda"]) == ahora])
-    except Exception as error:
-        print(f"  ⚠ Historial de precios: {type(error).__name__}: {error}")
     CACHE.write_text(json.dumps(ctx.usadas or ctx.cache, ensure_ascii=False), encoding="utf-8")
     print(f"Total: {len(ofertas)} beneficios y {len(productos)} productos rebajados.")
     return 1 if fallas else 0
