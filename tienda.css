@@ -154,8 +154,7 @@ article.comercio:hover, .directorio-card:hover { transform: none; box-shadow: 0 
     .filtros-abiertos { overflow: hidden; }
     .filtros .cerrar-filtros { display: block; position: sticky; bottom: 0; width: 100%; min-height: 48px; border: 0; border-radius: 6px; background: var(--verde); color: white; font-weight: 700; }
     .filtros select { min-height: 46px; font-size: 16px; }
-    #misTarjetas { display: grid; grid-template-columns: 1fr 1fr; }
-    #misTarjetas h3, #misTarjetas p { grid-column: 1 / -1; }
+    .misTarjetas-lista { display: grid; grid-template-columns: 1fr 1fr; }
     .filtro-bloque .opcion-tarjeta { min-height: 44px; font-size: 15px; }
     .opcion-tarjeta input { width: 20px; height: 20px; }
 
@@ -286,3 +285,16 @@ h2 .icono { color: var(--verde); }
 .directorio-avisar { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 8px; }
 .directorio-avisar button { min-height: 44px; padding: 0; border: 0; background: none; color: #5c5c5c; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
 #aviso #aviso-comercio { padding: 10px; border-radius: 6px; background: #eef6f0; color: #0f5c2e; font-size: 14px; font-weight: 600; }
+
+/* Mis tarjetas */
+.hoy-elegir { margin: 8px 0 14px; padding: 12px 14px; border-radius: 8px; background: #eef6f0; }
+.hoy-elegir p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; color: #2c5136; }
+.hoy-tarjetas { display: flex; flex-wrap: wrap; gap: 8px; }
+.ficha-tarjeta { min-height: 44px; padding: 8px 14px; border: 1px solid #8fb79c; border-radius: 22px; background: white; color: #17391f; font-size: 14px; cursor: pointer; }
+.ficha-tarjeta[aria-pressed="true"] { border-color: var(--verde); background: var(--verde); color: white; font-weight: 700; }
+.ficha-tarjeta[aria-pressed="true"]::before { content: "✓ "; }
+.filtro-bloque .solo-mias { margin-top: 8px; padding-top: 10px; border-top: 1px solid #eee; }
+.solo-mias:has(:disabled) { color: #767676; cursor: default; }
+.etiqueta-mia { position: absolute; left: 12px; bottom: 10px; padding: 5px 8px; border-radius: 6px; background: #0f5c2e; color: white; font-size: 12px; font-weight: 700; text-align: center; }
+.directorio-card .es-mia { padding: 6px 8px; border-radius: 6px; background: #eef6f0; font-weight: 700; }
+@media (max-width: 900px) { .etiqueta-mia { position: static; } }

@@ -478,10 +478,11 @@ async function cargarDirectorio() {
                 `A ${textoKm(distanciaKm(ubicacionUsuario, coordenadas))} de distancia`, "", "mapa");
         }
 
-        const activas = ofertasActivas(comercio);
+        // Primero los descuentos con las tarjetas de la persona
+        const activas = ofertasActivas(comercio).sort((a, b) => esMia(b) - esMia(a));
         activas.slice(0, 3).forEach(oferta => agregarTexto(tarjeta,
-            `${oferta.beneficio} con ${oferta.banco || "BROU"} · ${textoDias(oferta)}`,
-            "directorio-oferta", "etiqueta"));
+            `${esMia(oferta) ? "Tu tarjeta: " : ""}${oferta.beneficio} con ${oferta.banco || "BROU"} · ${textoDias(oferta)}`,
+            esMia(oferta) ? "directorio-oferta es-mia" : "directorio-oferta", "etiqueta"));
         if (activas.length > 3) agregarTexto(tarjeta, `y ${activas.length - 3} ofertas más`);
 
         const botones = document.createElement("div");

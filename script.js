@@ -5,17 +5,22 @@
 
 const OFERTAS_POR_TANDA = 9;
 const REBAJAS_POR_TANDA = 12;
-const TARJETAS = ["BROU", "Santander", "Scotiabank", "BBVA", "Itaú", "PassCard", "Prex"];
+const TARJETAS = ["BROU crédito", "BROU débito", "Santander", "Scotiabank", "BBVA", "Itaú", "PassCard", "Prex"];
 
 let categoriaActual = "todos";
 let criterioOrden = "";
 let ofertasVisibles = OFERTAS_POR_TANDA;
 let rebajasVisibles = REBAJAS_POR_TANDA;
 let tarjetasElegidas = [];
+let soloMias = false;
 let ultimosFiltros = "";
 
 try {
-    tarjetasElegidas = JSON.parse(localStorage.getItem("misTarjetas")) || [];
+    // Antes había una sola opción "BROU": ahora son crédito y débito
+    const guardadas = (JSON.parse(localStorage.getItem("misTarjetas")) || [])
+        .flatMap(nombre => nombre === "BROU" ? ["BROU crédito", "BROU débito"] : nombre);
+    tarjetasElegidas = TARJETAS.filter(nombre => guardadas.includes(nombre));
+    soloMias = localStorage.getItem("soloMisTarjetas") === "1";
 } catch {
     // Sin almacenamiento disponible se muestran todas las tarjetas.
 }
@@ -47,8 +52,19 @@ function ofertasVigentes() {
     return TODAS_LAS_OFERTAS;
 }
 
+// ¿Se paga con una de las tarjetas que marcó la persona?
+function esMia(oferta) {
+    const banco = oferta.banco || "BROU";
+    if (banco !== "BROU") return tarjetasElegidas.includes(banco);
+    // Lo que dice el medio de pago manda; si no aclara, se mira el detalle
+    const texto = /cr[eé]dito|d[eé]bito/i.test(oferta.pago) ? oferta.pago : `${oferta.detalle} ${oferta.condiciones || ""}`;
+    const credito = /cr[eé]dito/i.test(texto), debito = /d[eé]bito/i.test(texto);
+    return tarjetasElegidas.includes("BROU crédito") && (credito || !debito || /Platinum|Oro/.test(texto)) ||
+        tarjetasElegidas.includes("BROU débito") && (debito || !credito);
+}
+
 function tengoTarjeta(oferta) {
-    return !tarjetasElegidas.length || tarjetasElegidas.includes(oferta.banco || "BROU");
+    return !tarjetasElegidas.length || !soloMias || esMia(oferta);
 }
 
 // true, false, o null si el banco pone fechas o condiciones especiales
@@ -213,6 +229,7 @@ function crearTarjetaOferta(oferta, cerca, km) {
     portada.append(crearFoto(fotoOferta(oferta), "logo-local", iconoRubro(oferta.titulo, oferta.categoria, oferta.tipoLocal)));
     const hoy = valeHoy(oferta);
     portada.append(crearElemento("span", "etiqueta-descuento", oferta.beneficio));
+    if (esMia(oferta)) portada.append(crearElemento("span", "etiqueta-mia", "Tu tarjeta"));
     if (hoy !== null) {
         portada.append(crearElemento("span", hoy ? "etiqueta-hoy vale-hoy" : "etiqueta-hoy",
             hoy ? "Vale hoy" : "Hoy no"));
@@ -269,7 +286,7 @@ function mostrarOfertas() {
 
     // Al cambiar un filtro se vuelve a la primera tanda
     const filtros = JSON.stringify([departamento, radio, hayUbicacion, consulta,
-        categoriaActual, tarjetasElegidas, criterioOrden]);
+        categoriaActual, tarjetasElegidas, soloMias, criterioOrden]);
     if (filtros !== ultimosFiltros) {
         ultimosFiltros = filtros;
         ofertasVisibles = OFERTAS_POR_TANDA;
@@ -309,6 +326,8 @@ function mostrarOfertas() {
     const km = oferta => distancias.get(oferta.id) ?? Infinity;
     const hoy = oferta => valeHoy(oferta) === true ? 0 : valeHoy(oferta) === null ? 1 : 2;
     ofertas.sort((a, b) => {
+        // Siempre primero lo que se paga con las tarjetas propias
+        if (esMia(a) !== esMia(b)) return esMia(b) - esMia(a);
         if (orden === "vence") {
             return (a.hasta || "9999").localeCompare(b.hasta || "9999");
         }
@@ -366,8 +385,7 @@ function mostrarHoy(consulta, porOferta, radio, hayUbicacion) {
     const info = document.getElementById("hoy-info");
     const boton = document.getElementById("hoy-boton");
     const tarjetas = tarjetasElegidas.length ? `con ${tarjetasElegidas.join(", ")}` : "con cualquier tarjeta";
-    boton.hidden = hayUbicacion && tarjetasElegidas.length > 0;
-    boton.textContent = hayUbicacion ? "Elegir mis tarjetas" : "Elegir mi zona";
+    boton.hidden = hayUbicacion;
     if (!hayUbicacion) {
         info.textContent = "Elegí tu zona y te mostramos los descuentos que valen hoy cerca tuyo.";
         return lista.replaceChildren();
@@ -375,7 +393,7 @@ function mostrarHoy(consulta, porOferta, radio, hayUbicacion) {
 
     const limite = radio || HOY_KM;
     const candidatas = ofertasVigentes()
-        .filter(oferta => tengoTarjeta(oferta) && valeHoy(oferta) === true)
+        .filter(oferta => (!tarjetasElegidas.length || esMia(oferta)) && valeHoy(oferta) === true)
         .map(oferta => ({ oferta, cerca: porOferta.get(oferta.id),
             km: porOferta.get(oferta.id)?.km ?? window.directorioComercios.kmHasta(oferta) }))
         .filter(({ km }) => km !== null && km <= limite)
@@ -752,26 +770,57 @@ function textoMomento(momento) {
     return hora ? `${textoFecha(fecha)} a las ${hora}` : textoFecha(fecha);
 }
 
+// Se pueden marcar en "Hoy te conviene" (botones) o en los filtros (casillas): es la misma lista
+function mostrarTarjetas() {
+    document.querySelectorAll("[data-tarjeta]").forEach(control => {
+        const elegida = tarjetasElegidas.includes(control.dataset.tarjeta);
+        if (control.type === "checkbox") control.checked = elegida;
+        else control.setAttribute("aria-pressed", String(elegida));
+    });
+    const solo = document.getElementById("soloMias");
+    solo.checked = soloMias && tarjetasElegidas.length > 0;
+    solo.disabled = !tarjetasElegidas.length;
+}
+
+function guardarTarjetas() {
+    try {
+        localStorage.setItem("misTarjetas", JSON.stringify(tarjetasElegidas));
+        localStorage.setItem("soloMisTarjetas", soloMias ? "1" : "");
+    } catch {
+        // Si no se puede guardar, vale solo para esta visita.
+    }
+    mostrarTarjetas();
+    window.directorioComercios?.actualizar();
+}
+
+function cambiarTarjeta(nombre) {
+    tarjetasElegidas = TARJETAS.filter(t => tarjetasElegidas.includes(t) !== (t === nombre));
+    guardarTarjetas();
+}
+
 function crearFiltroTarjetas() {
-    const contenedor = document.getElementById("misTarjetas");
+    const botones = document.getElementById("hoy-tarjetas");
+    const casillas = document.getElementById("misTarjetas-lista");
     TARJETAS.forEach(nombre => {
+        const boton = crearElemento("button", "ficha-tarjeta", nombre);
+        boton.type = "button";
+        boton.dataset.tarjeta = nombre;
+        boton.addEventListener("click", () => cambiarTarjeta(nombre));
+        botones.append(boton);
+
         const etiqueta = crearElemento("label", "opcion-tarjeta");
         const casilla = document.createElement("input");
         casilla.type = "checkbox";
-        casilla.value = nombre;
-        casilla.checked = tarjetasElegidas.includes(nombre);
-        casilla.addEventListener("change", () => {
-            tarjetasElegidas = [...contenedor.querySelectorAll("input:checked")].map(c => c.value);
-            try {
-                localStorage.setItem("misTarjetas", JSON.stringify(tarjetasElegidas));
-            } catch {
-                // Si no se puede guardar, vale solo para esta visita.
-            }
-            window.directorioComercios?.actualizar();
-        });
+        casilla.dataset.tarjeta = nombre;
+        casilla.addEventListener("change", () => cambiarTarjeta(nombre));
         etiqueta.append(casilla, ` ${nombre}`);
-        contenedor.append(etiqueta);
+        casillas.append(etiqueta);
     });
+    document.getElementById("soloMias").addEventListener("change", evento => {
+        soloMias = evento.target.checked;
+        guardarTarjetas();
+    });
+    mostrarTarjetas();
 }
 
 function mostrarActualizacion() {
