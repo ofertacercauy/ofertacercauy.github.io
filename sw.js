@@ -1,6 +1,6 @@
 // Guarda la app en el teléfono para que abra sin conexión.
 // Al cambiar archivos, subir VERSION junto con el ?v= de index.html.
-const VERSION = "20261227b";
+const VERSION = "20261227c";
 const CACHE = "ofertacerca-" + VERSION;
 const ARCHIVOS = [
     "./", "app.webmanifest", "iconos/icono-192.png?v=" + VERSION,
