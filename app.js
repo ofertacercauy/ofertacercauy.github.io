@@ -84,6 +84,9 @@ if (compartido) {
     buscarYMostrar();
     history.replaceState(null, "", location.pathname);
 }
+// Enlaces de ejemplo para comercios: ?ejemplo=... muestra su ficha como destacada
+const ejemplo = new URLSearchParams(location.search).get("ejemplo");
+if (ejemplo && window.directorioComercios?.verEjemplo(ejemplo.slice(0, 300))) mostrarZona();
 document.querySelector('[data-categoria="todos"]').setAttribute("aria-pressed", "true");
 porId("portada-resumen").textContent =
     `${(window.REBAJAS?.productos.length || 0).toLocaleString("es-UY")} precios rebajados y ` +

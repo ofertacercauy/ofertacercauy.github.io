@@ -49,6 +49,7 @@ async function cargarDirectorio() {
             <p>Comercios originales: Guiadeo / supermercados.com.uy. Licencia CC BY 4.0.</p>
             <p>Datos geográficos: © OpenStreetMap contributors. Licencia ODbL 1.0.</p>
             <p>Más comercios: Overture Maps Foundation, con datos de Meta, Microsoft, Foursquare y otros. Licencias CDLA Permissive 2.0 y Apache 2.0.</p>
+            <p>«Destacado» es un espacio de promoción de OfertaCerca. Esos comercios aparecen primeros en su rubro, hasta 10 km a la redonda.</p>
             <p>La presencia en el directorio no confirma actividad comercial actual ni horarios vigentes.</p>
         </div>
     `;
@@ -198,6 +199,32 @@ async function cargarDirectorio() {
 
         return [...reglas, ...locales, ...parecidos];
     }
+
+    // COMERCIOS DESTACADOS (datos/destacados.js)
+    const KM_DESTACADO = 10;
+    const hoy = new Date().toLocaleDateString("sv-SE");  // AAAA-MM-DD
+    const mismoLugar = (a, b) => ["nombre", "localidad", "departamento"].every(campo =>
+        simplificar(a[campo]) === simplificar(b[campo]));
+
+    function prepararDestacados() {
+        (window.DESTACADOS || []).filter(d => d.desde <= hoy && hoy <= d.hasta).forEach(destacado => {
+            const suyos = comercios.filter(comercio => mismoLugar(comercio, destacado) &&
+                (!destacado.direccion || !comercio.direccion || simplificar(comercio.direccion) === simplificar(destacado.direccion)));
+            if (suyos.length !== 1) {
+                return console.warn(`Destacado sin aplicar: ${destacado.nombre} coincide con ${suyos.length} comercios.`);
+            }
+            const [comercio] = suyos;
+            ["foto", "whatsapp", "horario", "direccion"].forEach(campo => {
+                if (destacado[campo]) comercio[campo] = destacado[campo];
+            });
+            comercio.dc = 0;  // lo confirmó el propio comercio
+            comercio.destacado = destacado;
+        });
+    }
+
+    // Los enlaces de ejemplo (?ejemplo=...) muestran cómo quedaría un comercio. Con #ejemplos, cada ficha trae el suyo.
+    const armandoEjemplos = location.hash === "#ejemplos";
+    const claveEjemplo = c => [c.nombre, c.direccion, c.localidad, c.departamento].filter(Boolean).join(", ");
 
     // Solo las de las tarjetas que eligió la persona
     const ofertasActivas = comercio => comercio.ofertas.filter(tengoTarjeta);
@@ -477,6 +504,13 @@ async function cargarDirectorio() {
             comercio.ofertas.find(oferta => oferta.foto && !oferta.comercios)?.foto || fotoFacebook(comercio);
         tarjeta.appendChild(crearFoto({ foto }, "directorio-foto", iconoRubro(comercio.nombre, rubro, comercio.tipo)));
 
+        const { destacado } = comercio;
+        if (destacado) {
+            tarjeta.classList.add("es-destacado");
+            agregarTexto(tarjeta, destacado.ejemplo ? "Destacado (ejemplo)" : "Destacado", "directorio-destacado", "brillo");
+            if (destacado.ejemplo) agregarTexto(tarjeta, "Así se vería la ficha. No está publicada.", "directorio-aviso");
+        }
+
         const nombre = document.createElement("h3");
         nombre.textContent = comercio.nombre;
         tarjeta.appendChild(nombre);
@@ -506,6 +540,11 @@ async function cargarDirectorio() {
                 `A ${textoKm(distanciaKm(ubicacionUsuario, coordenadas))} de distancia`, "", "mapa");
         }
 
+        if (destacado?.oferta && !(destacado.ofertaHasta < hoy)) {
+            agregarTexto(tarjeta, destacado.oferta +
+                (destacado.ofertaHasta ? ` · Hasta el ${textoFecha(destacado.ofertaHasta)}` : ""), "directorio-oferta es-del-local", "etiqueta");
+        }
+
         // Primero los descuentos con las tarjetas de la persona
         const activas = ofertasActivas(comercio).sort((a, b) => esMia(b) - esMia(a));
         // Una cadena puede tener la misma oferta anotada en cada local: se dice una vez
@@ -519,6 +558,14 @@ async function cargarDirectorio() {
 
         const botones = document.createElement("div");
         botones.className = "directorio-botones";
+
+        if (destacado?.ejemplo && !comercio.whatsapp) {
+            const muestra = document.createElement("span");
+            muestra.textContent = "WhatsApp";
+            conIcono(muestra, "charla");
+            muestra.className = "boton-directorio es-whatsapp";
+            botones.appendChild(muestra);
+        }
 
         if (comercio.telefono) {
             const telefono = String(comercio.telefono);
@@ -534,12 +581,13 @@ async function cargarDirectorio() {
             const numero = String(comercio.whatsapp).replace(/\D/g, "");
             if (numero) {
                 const whatsapp = document.createElement("a");
-                whatsapp.href = `https://wa.me/${numero}`;
+                whatsapp.href = `https://wa.me/${numero}` +
+                    (destacado ? `?text=${encodeURIComponent("¡Hola! Los vi en OfertaCerca. ")}` : "");
                 whatsapp.target = "_blank";
                 whatsapp.rel = "noopener noreferrer";
                 whatsapp.textContent = "WhatsApp";
                 conIcono(whatsapp, "charla");
-                whatsapp.className = "boton-directorio";
+                whatsapp.className = destacado ? "boton-directorio es-whatsapp" : "boton-directorio";
                 botones.appendChild(whatsapp);
             }
         }
@@ -576,6 +624,18 @@ async function cargarDirectorio() {
             boton.addEventListener("click", () => abrirAviso(motivo, comercio));
             avisos.appendChild(boton);
         });
+        if (armandoEjemplos) {
+            const enlace = `${location.origin}${location.pathname}?ejemplo=${encodeURIComponent(claveEjemplo(comercio))}`;
+            [["Ver ejemplo destacado", enlace], ["Mandar ejemplo", `https://wa.me/?text=${encodeURIComponent(
+                `Así quedaría ${comercio.nombre} como destacado en OfertaCerca:\n${enlace}`)}`]].forEach(([texto, destino]) => {
+                const a = document.createElement("a");
+                a.href = destino;
+                a.target = "_blank";
+                a.rel = "noopener noreferrer";
+                a.textContent = texto;
+                avisos.appendChild(a);
+            });
+        }
         tarjeta.appendChild(avisos);
         return tarjeta;
     }
@@ -641,6 +701,16 @@ async function cargarDirectorio() {
             });
         }
 
+        // Los destacados van primeros solo al buscar o elegir un rubro, y si quedan cerca
+        if (tipo || busqueda) {
+            const primero = comercio => {
+                if (!comercio.destacado) return false;
+                const coordenadas = obtenerCoordenadas(comercio);
+                return !ubicacionUsuario || Boolean(coordenadas) && distanciaKm(ubicacionUsuario, coordenadas) <= KM_DESTACADO;
+            };
+            resultados = [...resultados.filter(primero), ...resultados.filter(c => !primero(c))];
+        }
+
         resultadosActuales = resultados;
         actualizarPanelZona();
         mostrarOfertas();
@@ -704,6 +774,7 @@ async function cargarDirectorio() {
             throw new Error("El archivo se leyó, pero no contiene comercios con nombre.");
         }
 
+        prepararDestacados();
         prepararIndice();
         cargarFiltros();
         cargarZonas();
@@ -835,6 +906,26 @@ async function cargarDirectorio() {
                 if (resultadosActuales.length || !filtroTipo.value) return;
                 filtroTipo.value = "";
                 mostrarComercios();
+            },
+            // Muestra cómo quedaría un comercio destacado, solo en esta visita
+            verEjemplo(clave) {
+                const comercio = comercios.find(c => simplificar(claveEjemplo(c)) === simplificar(clave));
+                if (!comercio) return false;
+                comercio.destacado = { oferta: "Acá va tu oferta", ejemplo: true };
+                const zona = `${comercio.departamento}|${comercio.localidad}`;
+                buscador.value = "";
+                filtroDepartamento.value = "";
+                filtroOferta.value = "";
+                filtroRadio.value = "10";
+                filtroTipo.value = comercio.tipo;
+                if ($("zonaManual")) $("zonaManual").value = zonas.has(zona) ? zona : "";
+                fijarUbicacion(zonas.get(zona) || obtenerCoordenadas(comercio), `Ejemplo: así se vería ${comercio.nombre} al buscar ` +
+                    `${comercio.tipo.toLocaleLowerCase("es")} en ${comercio.localidad || comercio.departamento}. No está publicado.`);
+                estadoUbicacion.classList.add("directorio-ejemplo");
+                const ir = () => lista.firstElementChild.scrollIntoView({ block: "center" });
+                ir();
+                addEventListener("load", ir, { once: true });
+                return true;
             },
             irAResultados() {
                 contenedor.scrollIntoView();

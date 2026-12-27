@@ -1,12 +1,12 @@
 // Guarda la app en el teléfono para que abra sin conexión.
 // Al cambiar archivos, subir VERSION junto con el ?v= de index.html.
-const VERSION = "20261227g";
+const VERSION = "20261227h";
 const CACHE = "ofertacerca-" + VERSION;
 const ARCHIVOS = [
     "./", "privacidad.html", "app.webmanifest", "iconos/icono-192.png?v=" + VERSION,
     "datos/ofertas_auto.js", "datos/rebajas.js",
     ...["iconos/logo.svg", "style.css", "directorio.css", "tienda.css", "datos/ofertas.js", "script.js",
-        "datos/comercios_ampliado.js", "directorio.js", "app.js"].map(archivo => archivo + "?v=" + VERSION)
+        "datos/comercios_ampliado.js", "datos/destacados.js", "directorio.js", "app.js"].map(archivo => archivo + "?v=" + VERSION)
 ];
 
 self.addEventListener("install", evento => evento.waitUntil(

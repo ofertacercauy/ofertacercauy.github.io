@@ -299,6 +299,15 @@ h2 .icono { color: var(--verde); }
 .directorio-card .es-mia { padding: 6px 8px; border-radius: 6px; background: #eef6f0; font-weight: 700; }
 @media (max-width: 900px) { .etiqueta-mia { position: static; } }
 
+/* Comercios destacados */
+.directorio-card.es-destacado { box-shadow: 0 0 0 2px var(--verde), var(--sombra); }
+.directorio-card .directorio-destacado { display: inline-block; margin: 0 0 8px; padding: 3px 10px; border-radius: 6px; background: var(--verde); color: white; font-size: 13px; font-weight: 700; }
+.directorio-card .es-del-local { clear: both; background: #fff1e6; color: #8a3a06; }
+.boton-directorio.es-whatsapp { order: -1; background: var(--verde); color: white; }
+.boton-directorio.es-whatsapp:hover { background: var(--verde-oscuro); }
+.directorio-ejemplo { padding: 12px 14px; border-radius: 8px; background: #fff1cc; color: #4d3b00; font-weight: 600; }
+.directorio-avisar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--verde-oscuro); font-size: 13px; }
+
 /* Historial de precios */
 .rebaja-cambio { margin-top: 0; margin-bottom: 0; font-size: 12px; line-height: 1.35; }
 .rebaja-cambio.baja { color: #0c7a38; }
