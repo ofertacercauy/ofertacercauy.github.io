@@ -7,6 +7,9 @@ const AVISOS_DESTINO = {
     correo: ""
 };
 
+// Contador de visitas (GoatCounter): sin cookies ni datos personales. Vacío: no se cuenta.
+const VISITAS = "ofertacerca";
+
 const porId = id => document.getElementById(id);
 const enCelular = matchMedia("(max-width: 900px)");
 
@@ -187,6 +190,27 @@ porId("aviso-enviar").addEventListener("click", async () => {
         }
     }
 });
+
+/* ---------- Visitas: solo en la página publicada ---------- */
+
+// Quien abre una vez con #no-contar deja de contarse en ese dispositivo; con #contar vuelve
+if (location.hash === "#no-contar") guardar("noContar", "1");
+if (location.hash === "#contar") guardar("noContar", "");
+let contar = VISITAS && location.hostname === "ofertacercauy.github.io" && !navigator.webdriver;
+try {
+    contar = contar && !localStorage.getItem("noContar");
+} catch {
+    // Sin almacenamiento se cuenta igual.
+}
+if (contar) {
+    const instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    new Image().src = `https://${VISITAS}.goatcounter.com/count?` + new URLSearchParams({
+        p: instalada ? "/app-instalada" : "/navegador",
+        t: instalada ? "Abrieron la app instalada" : "Abrieron en el navegador",
+        r: document.referrer.startsWith(location.origin) ? "" : document.referrer,
+        rnd: Date.now()
+    });
+}
 
 /* ---------- Instalación y uso sin conexión (solo cuando está publicada) ---------- */
 

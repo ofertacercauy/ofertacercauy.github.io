@@ -11,8 +11,8 @@
   "theme_color": "#168344",
   "categories": ["shopping"],
   "icons": [
-    { "src": "iconos/icono-192.png?v=20261227f", "sizes": "192x192", "type": "image/png" },
-    { "src": "iconos/icono-512.png?v=20261227f", "sizes": "512x512", "type": "image/png" },
-    { "src": "iconos/icono-512-recorte.png?v=20261227f", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "iconos/icono-192.png?v=20261227g", "sizes": "192x192", "type": "image/png" },
+    { "src": "iconos/icono-512.png?v=20261227g", "sizes": "512x512", "type": "image/png" },
+    { "src": "iconos/icono-512-recorte.png?v=20261227g", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
