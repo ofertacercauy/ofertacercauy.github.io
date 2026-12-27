@@ -3,7 +3,7 @@
 
 // A dónde llegan los avisos. Con los dos vacíos, cada persona elige por dónde compartirlo.
 const AVISOS_DESTINO = {
-    whatsapp: "",  // con código de país y sin signos: 598...
+    whatsapp: "59899902761",  // con código de país y sin signos: 598...
     correo: ""
 };
 
@@ -130,31 +130,49 @@ if (cartel) {
 
 /* ---------- Avisos ---------- */
 
-function abrirAviso() {
+// Con motivo y comercio, viene desde la tarjeta de ese comercio
+let avisoComercio = "";
+let avisoMotivo = "";
+
+function abrirAviso(motivo = "", comercio = null) {
     porId("aviso-estado").textContent = "";
+    if (comercio || avisoComercio) porId("aviso-texto").value = "";
+    avisoComercio = comercio
+        ? [comercio.nombre, comercio.direccion, comercio.localidad, comercio.departamento].filter(Boolean).join(", ") : "";
+    avisoMotivo = comercio ? motivo : "";
+    const opciones = [...porId("aviso-tipo").options];
+    porId("aviso-tipo").selectedIndex = Math.max(0, opciones.findIndex(o => avisoMotivo && o.dataset.motivo === avisoMotivo));
+    porId("aviso-comercio").hidden = !avisoComercio;
+    porId("aviso-comercio").textContent = avisoComercio;
+    porId("aviso-texto").placeholder = avisoMotivo === "cerro" ? "Opcional: si se mudó, contanos a dónde"
+        : avisoMotivo === "foto" ? "Opcional: la foto se adjunta en el paso siguiente"
+        : "Por ejemplo: en tal comercio el precio era otro";
     porId("aviso").showModal();
 }
 
 porId("aviso-enviar").addEventListener("click", async () => {
     const detalle = porId("aviso-texto").value.trim();
     const estado = porId("aviso-estado");
-    if (!detalle) {
+    const motivo = porId("aviso-tipo").selectedOptions[0].dataset.motivo;
+    if (!detalle && !(avisoComercio && motivo)) {
         estado.textContent = "Escribí qué viste antes de enviarlo.";
         return porId("aviso-texto").focus();
     }
     const texto = [
-        `OfertaCerca - ${porId("aviso-tipo").value}`, detalle, "",
+        `OfertaCerca - ${porId("aviso-tipo").value}`,
+        avisoComercio ? `Comercio: ${avisoComercio}` : null, detalle || null, "",
         `Zona: ${porId("zonaActual").textContent}`,
         `Categoría: ${categoriaActual}`,
         porId("buscador").value ? `Búsqueda: ${porId("buscador").value}` : null,
         `Datos del ${textoMomento(Object.values(window.REBAJAS?.fuentes || {}).sort().at(-1))}`
     ].filter(linea => linea !== null).join("\n");
+    const falta = motivo === "foto" ? "adjuntá la foto y tocá Enviar." : "falta que toques Enviar.";
     if (AVISOS_DESTINO.whatsapp) {
         open(`https://wa.me/${AVISOS_DESTINO.whatsapp}?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
-        estado.textContent = "Se abrió WhatsApp con el aviso: falta que toques Enviar.";
+        estado.textContent = "Se abrió WhatsApp con el aviso: " + falta;
     } else if (AVISOS_DESTINO.correo) {
         location.href = `mailto:${AVISOS_DESTINO.correo}?subject=${encodeURIComponent("Aviso de OfertaCerca")}&body=${encodeURIComponent(texto)}`;
-        estado.textContent = "Se abrió tu correo con el aviso: falta que toques Enviar.";
+        estado.textContent = "Se abrió tu correo con el aviso: " + falta;
     } else {
         try {
             if (navigator.share && enCelular.matches) {

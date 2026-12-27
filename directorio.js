@@ -531,6 +531,19 @@ async function cargarDirectorio() {
         botones.appendChild(mapa);
 
         tarjeta.appendChild(botones);
+
+        // Avisos de los vecinos: abren el formulario con este comercio ya cargado
+        const avisos = document.createElement("div");
+        avisos.className = "directorio-avisar";
+        [["¿Cerró o se mudó?", "cerro"], ...(foto ? [] : [["Mandar foto", "foto"]])].forEach(([texto, motivo]) => {
+            const boton = document.createElement("button");
+            boton.type = "button";
+            boton.textContent = texto;
+            boton.setAttribute("aria-label", `${texto} ${comercio.nombre}`);
+            boton.addEventListener("click", () => abrirAviso(motivo, comercio));
+            avisos.appendChild(boton);
+        });
+        tarjeta.appendChild(avisos);
         return tarjeta;
     }
 

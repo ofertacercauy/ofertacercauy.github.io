@@ -283,3 +283,6 @@ h2 .icono { color: var(--verde); }
 .rebajas-lista .ofertas-vacio { grid-column: 1 / -1; }
 .boton-ampliar { display: block; margin: 12px auto 0; padding: 12px 20px; border: 0; border-radius: 6px; background: var(--verde); color: white; font: inherit; font-weight: 700; cursor: pointer; }
 .directorio-aviso { color: #7a5200; font-size: 13px; }
+.directorio-avisar { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 8px; }
+.directorio-avisar button { min-height: 44px; padding: 0; border: 0; background: none; color: #5c5c5c; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+#aviso #aviso-comercio { padding: 10px; border-radius: 6px; background: #eef6f0; color: #0f5c2e; font-size: 14px; font-weight: 600; }
