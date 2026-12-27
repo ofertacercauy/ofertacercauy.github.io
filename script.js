@@ -576,6 +576,7 @@ function sinTildes(texto) {
 // Logo oficial de cada cadena, tomado de su propia web: [comienzo del nombre, rubro, dirección]
 const LOGOS_CADENA = [
     ["grido", "restaurante", "argentina.gridohelado.com/wp-content/uploads/2021/03/cropped-grido-logo_g-1-180x180.png"],
+    ["pecas", "restaurante", "graph.facebook.com/388786217914211/picture?type=large"],
     ["burger king", "restaurante", "www.burgerking.com.uy/images/logo-bk.svg"],
     ["subway", "restaurante", "subway.com.uy/wp-content/uploads/2023/10/Subway.logo_.8.5.svg-1024x204.png"],
     ["starbucks", "restaurante", "www.starbucks.com.uy/icons/apple-touch-icon.png"],
@@ -625,7 +626,7 @@ function crearFoto(producto, clase = "rebaja-foto", dibujo = ICONO_SECCION[produ
         marco.querySelector("svg")?.remove();
         marco.classList.add("con-foto");
     }, { once: true });
-    foto.src = `https://${producto.foto}`;
+    foto.src = producto.foto.startsWith("iconos/") ? producto.foto : `https://${producto.foto}`;
     marco.append(foto);
     return marco;
 }

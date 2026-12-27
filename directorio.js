@@ -577,7 +577,9 @@ async function cargarDirectorio() {
                     "Para filtrar por distancia, primero activá tu ubicación o elegí una zona.";
             } else {
                 resultados = resultados.filter(comercio => {
-                    const coordenadas = obtenerCoordenadas(comercio);
+                    // Sin dirección publicada: se toma el centro de su localidad
+                    const coordenadas = obtenerCoordenadas(comercio) ||
+                        zonas.get(`${comercio.departamento}|${comercio.localidad}`);
                     return coordenadas && distanciaKm(ubicacionUsuario, coordenadas) <= radio;
                 });
             }
