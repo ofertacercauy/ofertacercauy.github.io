@@ -371,6 +371,33 @@ function mostrarOfertas() {
 
 const HOY_CANTIDAD = 6;
 const HOY_KM = 20;  // si no se eligió una distancia
+const HOY_AMPLIAR = [10, 20, 50];  // si no hay nada tan cerca, se busca hasta acá
+const HOY_MINIMO = 3;  // al ampliar, se sigue hasta juntar estos
+
+// Los descuentos que seguro valen hoy hasta esa distancia
+function elegirParaHoy(porOferta, limite) {
+    const candidatas = ofertasVigentes()
+        .filter(oferta => (!tarjetasElegidas.length || esMia(oferta)) && valeHoy(oferta) === true)
+        .map(oferta => ({ oferta, cerca: porOferta.get(oferta.id),
+            km: porOferta.get(oferta.id)?.km ?? window.directorioComercios.kmHasta(oferta) }))
+        .filter(({ km }) => km !== null && km <= limite)
+        // Primero lo que no vale todos los días, después el descuento más grande y lo más cercano
+        .sort((a, b) => Boolean(b.oferta.dias) - Boolean(a.oferta.dias) ||
+            b.oferta.descuento - a.oferta.descuento || a.km - b.km);
+
+    // Variado: un comercio una sola vez y no más de dos por rubro
+    const elegidas = [], nombres = new Set(), rubros = {};
+    for (const candidata of candidatas) {
+        const { titulo, categoria } = candidata.oferta;
+        const nombre = titulo.toLowerCase();
+        if (nombres.has(nombre) || (rubros[categoria] || 0) >= 2) continue;
+        nombres.add(nombre);
+        rubros[categoria] = (rubros[categoria] || 0) + 1;
+        elegidas.push(candidata);
+        if (elegidas.length === HOY_CANTIDAD) break;
+    }
+    return elegidas;
+}
 
 function mostrarHoy(consulta, porOferta, radio, hayUbicacion) {
     const seccion = document.getElementById("hoy");
@@ -392,29 +419,22 @@ function mostrarHoy(consulta, porOferta, radio, hayUbicacion) {
     }
 
     const limite = radio || HOY_KM;
-    const candidatas = ofertasVigentes()
-        .filter(oferta => (!tarjetasElegidas.length || esMia(oferta)) && valeHoy(oferta) === true)
-        .map(oferta => ({ oferta, cerca: porOferta.get(oferta.id),
-            km: porOferta.get(oferta.id)?.km ?? window.directorioComercios.kmHasta(oferta) }))
-        .filter(({ km }) => km !== null && km <= limite)
-        // Primero lo que no vale todos los días, después el descuento más grande y lo más cercano
-        .sort((a, b) => Boolean(b.oferta.dias) - Boolean(a.oferta.dias) ||
-            b.oferta.descuento - a.oferta.descuento || a.km - b.km);
-
-    // Variado: un comercio una sola vez y no más de dos por rubro
-    const elegidas = [], nombres = new Set(), rubros = {};
-    for (const candidata of candidatas) {
-        const { titulo, categoria } = candidata.oferta;
-        const nombre = titulo.toLowerCase();
-        if (nombres.has(nombre) || (rubros[categoria] || 0) >= 2) continue;
-        nombres.add(nombre);
-        rubros[categoria] = (rubros[categoria] || 0) + 1;
-        elegidas.push(candidata);
-        if (elegidas.length === HOY_CANTIDAD) break;
+    let elegidas = elegirParaHoy(porOferta, limite);
+    let hasta = limite;
+    if (!elegidas.length) {
+        const todos = window.directorioComercios.masCercanoPorOferta();
+        for (const km of HOY_AMPLIAR.filter(km => km > limite)) {
+            const otras = elegirParaHoy(todos, km);
+            if (otras.length > elegidas.length) [elegidas, hasta] = [otras, km];
+            if (elegidas.length >= HOY_MINIMO) break;
+        }
     }
-    info.textContent = elegidas.length
-        ? `Descuentos que valen hoy a menos de ${limite} km, ${tarjetas}.`
-        : `No encontramos descuentos confirmados para hoy a menos de ${limite} km, ${tarjetas}. Probá con más distancia.`;
+    const maximo = Math.max(limite, ...HOY_AMPLIAR);
+    info.textContent = !elegidas.length
+        ? `Hoy no encontramos descuentos confirmados a menos de ${maximo} km, ${tarjetas}. Más abajo están los de otros días y los que no informan dónde valen.`
+        : hasta > limite
+            ? `Hoy no hay a menos de ${limite} km, ${tarjetas}. Estos son los más cercanos, hasta ${hasta} km.`
+            : `Descuentos que valen hoy a menos de ${limite} km, ${tarjetas}.`;
 
     lista.replaceChildren(...elegidas.map(({ oferta, cerca, km }) => {
         const tarjeta = crearElemento("article", "hoy-tarjeta");

@@ -706,6 +706,21 @@ async function cargarDirectorio() {
                     porOferta
                 };
             },
+            // Local más cercano de cada oferta, sin importar la distancia elegida
+            masCercanoPorOferta() {
+                const mapa = new Map();
+                if (!ubicacionUsuario) return mapa;
+                comercios.forEach(comercio => {
+                    if (!comercio.ofertas.length) return;
+                    const c = obtenerCoordenadas(comercio);
+                    if (!c) return;
+                    const km = distanciaKm(ubicacionUsuario, c);
+                    comercio.ofertas.forEach(({ id }) => {
+                        if (!(mapa.get(id)?.km <= km)) mapa.set(id, { comercio: comercio.nombre, km });
+                    });
+                });
+                return mapa;
+            },
             // Distancia a una oferta: por sus locales o, si no hay, por su localidad
             kmHasta(oferta) {
                 if (!ubicacionUsuario) return null;
